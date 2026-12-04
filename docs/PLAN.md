@@ -120,20 +120,20 @@ SE packaging
 
 ## 4. Decisions (Session 0)
 
-Updated 2026-12-04 in Session 0. Status: **Decided** (by Jessy), **Adopted** (follows from `CLAUDE.md` or this plan; overrule if wrong), **Open** (needs Jessy).
+Updated 2026-12-04 in Session 0. All Session 0 decisions are settled: **Decided** rows were Jessy's calls; **Confirmed** rows were proposed from `CLAUDE.md` or this plan and confirmed by Jessy on Dec 4.
 
 | # | Decision | Status | Answer |
 |---|---|---|---|
 | 1 | Repo home | Decided Dec 4 | Stays at `jessyblackducktest/nasa-dashboard` for now. Transfer or fork to a Black Duck org later; history is kept either way. |
 | 2 | Canonical instances | Decided Dec 4 | The instances in `docs/ENVIRONMENTS.md`. URLs still need checking against Confluence before each tool's session. |
 | 2b | Hosted app target for Seeker/DAST | Decided Dec 4 | **Local k3d cluster** running the existing Helm chart (primary), plus a plain local container for quick runs. A **managed cloud cluster** (EKS/AKS/GKE) is kept as a documented, disabled backup, to switch on only if a running cost is approved. |
-| 3 | v1 tool scope | Adopted | v1: Polaris, Black Duck SCA (Detect), Signal + Claude plugin, Code Sight, Coverity, SRM. v2: Seeker, BDBA, fAST Dynamic. Defensics unconfirmed. |
+| 3 | v1 tool scope | Confirmed Dec 4 | v1: Polaris, Black Duck SCA (Detect), Signal + Claude plugin, Code Sight, Coverity, SRM. v2: Seeker, BDBA, fAST Dynamic. **Defensics is out of v1**; stage 15 stays a placeholder. |
 | 4 | Tenant ownership and credentials | Decided Dec 4 | **Jessy owns all tenants, demo projects and credentials for now** (Keeper). Revisit at SE packaging (Session 7) before other SEs adopt it. |
 | 5 | Control-plane UI | Decided Dec 4 | No custom UI. Polaris + SRM is the only surface; `quackin-time-app` is not rebuilt. |
-| 6 | Layout | Adopted | As in `CLAUDE.md`: `scenarios/`, `tests/`, `Makefile`, `docs/` and one workflow per tool at the root; app code and `src/vulnerable/` untouched. |
-| 7 | Phase vocabulary | Adopted | Phases 1 CI/CD spine, 2 dynamic layer, 3 full platform (May 18 chat, as in `CLAUDE.md`). The OneNote list is the scenario spine in `docs/SCENARIOS.md`. |
+| 6 | Layout | Confirmed Dec 4 | As in `CLAUDE.md`: `scenarios/`, `tests/`, `Makefile`, `docs/` and one workflow per tool at the root; app code and `src/vulnerable/` untouched. |
+| 7 | Phase vocabulary | Confirmed Dec 4 | Phases 1 CI/CD spine, 2 dynamic layer, 3 full platform (May 18 chat, as in `CLAUDE.md`). The OneNote list is the scenario spine in `docs/SCENARIOS.md`. |
 | 8 | Token names | Decided Dec 4 | `demo-env-<tool>-<type>`; map in `docs/NAMING.md`. |
-| 9 | DuckTrack | Adopted | Retired; not in use and its files are lost. |
+| 9 | DuckTrack | Confirmed Dec 4 | Retired; not in use and its files are lost. |
 | 10 | Old `BD-PR-Polaris-*` Fix-PR branches (Jul 2026) | Decided Dec 4 | Ignore. They served an earlier demo and are not needed for this setup; they remain as stale refs in the outer OneDrive checkout only. |
 
 ### Hosted target details (2b)
