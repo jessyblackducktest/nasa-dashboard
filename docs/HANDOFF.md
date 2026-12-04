@@ -1,0 +1,34 @@
+# Session handoff log
+
+Append one entry per session: Done / Next / Blockers / Decisions needed. Newest at the bottom.
+
+## Session 0: reconcile and scaffold (2026-12-04, branch `session-0-reconcile`)
+
+### Done
+- Reconciled the OneDrive copies with GitHub `main` (a413526):
+  - `Desktop/nasa-dashboard/nasa-dashboard/` (this checkout) is the live one. It had three untracked files: `docs/usecase3-demo-runbook.md` and two SBOM exports. All three are now committed; the SPDX export moved from the repo root to `sbomb/`, where the runbook says it lives. M365 search finds only this one copy of the runbook.
+  - `Desktop/nasa-dashboard/` (outer checkout, remote `jessymcdermott/nasa-dashboard`, which now redirects to `jessyblackducktest/nasa-dashboard`) is at 52ba54c, an ancestor of `main`. Its working tree differs only in file modes (OneDrive permissions), so it holds no unique file content. It has a `.env` (not read) and a worktree at `~/Desktop/nasa-dashboard.worktrees/agents-scan-performance-optimization`, which macOS blocked from being read and whose branch has no commits beyond `main`.
+  - Stale remote-tracking refs in the outer checkout hold commits that are no longer on GitHub: 7 `BD-PR-Polaris-*` Fix-PR branches (Jul 17 to 21, one commit each: axios, node-fetch, python-dotenv, requests, urllib3 and two others), `claude/astrology-natal-chart` (6 commits) and `claude/nasa-panels-revamp` (1 commit, still on GitHub). Nothing deleted.
+- Rewrote `docs/PLAN.md` section 4 as a decisions table: decided, adopted or open, with three options each for the two open items. Marked gap 8 resolved.
+- Added a `Makefile` skeleton: `help`, `health` (local tools, app compiles, env names set or unset, values never printed), `test`, `run`, `lint-workflows`, `reset` and `scan-*` stubs naming their session.
+- Added `docs/ENVIRONMENTS.md`, `docs/NAMING.md` (all rows unverified, conflicts flagged) and `docs/SCENARIOS.md` (draft 15-stage list plus Use Case 3 written up in the template).
+- Ran: `make help`, `make health` (passes; docker and actionlint missing locally, Polaris env vars unset in this shell), `make test` (no tests yet).
+
+### Not run
+- `actionlint`: not installed. No workflow files changed this session.
+- No scans and no tenant calls. Instance URLs were not checked against Confluence this session: ENVIRONMENTS.md copies them from PLAN.md and says so.
+
+### Next
+- Jessy: give the stage list for `docs/SCENARIOS.md` (the draft is there to edit), and answer the two open decisions.
+- Session 1: `.env.example`, `tests/`, fill the empty docs and test-data files, real `openapi.yml`.
+- Before Session 2: verify `docs/NAMING.md` rows for Polaris and Black Duck SCA against the pinned `black-duck-security-scan@v2` `action.yml` and current Detect docs.
+- Add `workflow_dispatch` to `polaris.yml` so `make scan-polaris` can trigger a run (it changes shared CI, so ask first).
+
+### Blockers
+- Use Case 3 drift: the runbook's pre-seeded `nasa-dashboard` BOM came from a 19-dep `requirements.txt` (with Pillow, PyYAML and others). `main` now has 12 deps, so a rescan will not reproduce the demo data. Recorded under Known issues in SCENARIOS.md.
+
+### Decisions needed
+1. **Hosted k8s target (PLAN 4, item 2b):** managed cloud cluster, local kind/k3d, or the existing Seeker demo hosting.
+2. **Tenant ownership (PLAN 4, item 4):** shared demo tenants, an SE-owned Polaris tenant, or Jessy-owned for now.
+3. **Stale Fix-PR branches:** push the 7 `BD-PR-Polaris-*` commits back as archive tags (useful before/after pairs for the Fix PR beat), or let them go.
+4. Confirm the "Adopted" rows in PLAN 4 (v1 scope, layout, phase vocabulary, DuckTrack retired).
