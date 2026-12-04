@@ -19,7 +19,7 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - No scans and no tenant calls. Instance URLs were not checked against Confluence this session: ENVIRONMENTS.md copies them from PLAN.md and says so.
 
 ### Next
-- Jessy: give the stage list for `docs/SCENARIOS.md` (the draft is there to edit), and answer the two open decisions.
+- Jessy: give the stage list for `docs/SCENARIOS.md` (the draft is there to edit).
 - Session 1: `.env.example`, `tests/`, fill the empty docs and test-data files, real `openapi.yml`.
 - Before Session 2: verify `docs/NAMING.md` rows for Polaris and Black Duck SCA against the pinned `black-duck-security-scan@v2` `action.yml` and current Detect docs.
 - Add `workflow_dispatch` to `polaris.yml` so `make scan-polaris` can trigger a run (it changes shared CI, so ask first).
