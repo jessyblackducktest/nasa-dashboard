@@ -7,7 +7,7 @@ Read `docs/PLAN.md` first, then `docs/HANDOFF.md` (latest entry) at the start of
 
 ## Nickname and prior decisions
 Jessy informally calls the idea **Quackin Time**; it is a nickname, not a formal project, repo or product name. Concept: one environment where every Black Duck scanner runs and reports together, Polaris + SRM as the pane of glass, Bridge CLI as connective tissue, one GitHub Actions entry point. Phases: 1 CI/CD spine, 2 dynamic layer, 3 full platform. See `docs/PLAN.md` section 2c for lessons learned (Polaris UI cannot trigger scans for this project; 401s are stale tokens; token naming convention).
-- Polaris token names: `quackin-time-<tool>-<type>`. GitHub secret names stay as the Black Duck Security Scan action expects. Never put token values in the repo, issues, or PRs, and do not read OneNote credential pages.
+- Polaris token names: `demo-env-<tool>-<type>` (for example `demo-env-polaris-access-token`; older `quackin-time-*` tokens predate this and get renamed only when rotated). GitHub secret names stay as the Black Duck Security Scan action expects. Never put token values in the repo, issues, or PRs, and do not read OneNote credential pages.
 
 - One name per credential: keep `docs/NAMING.md` as the single map of every secret/variable name across Action inputs, Bridge CLI, Detect, MCP, IDE, and GitHub. Check names against the pinned action's `action.yml` and current docs before wiring; docs from different teams disagree.
 
