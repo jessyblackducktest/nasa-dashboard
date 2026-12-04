@@ -91,7 +91,7 @@ Repo / app
 5. `api/openapi.yml` has no params, schemas, or auth, so it is too thin for API scanning.
 6. Hosted under a personal GitHub account (`jessyblackducktest`; history shows `jessymcdermott`), with a personal Polaris app name (`jessy-nasa-dashboard`). SEs cannot reasonably adopt that.
 7. The Claude session used for this work cannot push to the repo (GitHub app not installed for it).
-8. **The use-case runbook, and likely other recent edits, live only in OneDrive copies.** GitHub `main` (b95673e, Nov 17) and the OneDrive copies (Nov 10 to 17 timestamps) must be reconciled before anything is built. The repo also shows two GitHub owners in history (`jessymcdermott`, `jessyblackducktest`).
+8. *(Resolved in Session 0, 2026-12-04: the outer OneDrive checkout `Desktop/nasa-dashboard/` is at an older commit, 52ba54c, an ancestor of `main`, with only file-mode differences; the runbook and SBOM exports are now in the repo. Original note follows.)* **The use-case runbook, and likely other recent edits, live only in OneDrive copies.** GitHub `main` (b95673e, Nov 17) and the OneDrive copies (Nov 10 to 17 timestamps) must be reconciled before anything is built. The repo also shows two GitHub owners in history (`jessymcdermott`, `jessyblackducktest`).
 9. Scenarios are scattered: use-case runbook (OneDrive), OneNote flow, Gartner scripts, Confluence pages. No single numbered list ties use cases to tools, instances, and seed data.
 10a. The control-plane UI (`quackin-time-app`) is not in the repo and its zip could not be found; the workflow lacks `workflow_dispatch`.
 10c. No single credential/variable naming map; names differ by team and doc (see 2c). `docs/NAMING.md` does not exist.
@@ -118,19 +118,34 @@ Stack coverage
 SE packaging
 - No reset/seed script, no health check, no per-product demo script, no runbook, no ownership/refresh cadence.
 
-## 4. Decisions needed before building (Session 0)
+## 4. Decisions (Session 0)
 
-**Decided Dec 4:** hosted target: run it more than one way to showcase more use cases. Recommendation: k8s (the Helm chart exists, so it also feeds the IaC scan and a Seeker agent in the pod) as primary, plus a local container for quick runs; the exact host is still to choose in Session 0.
+Updated 2026-12-04 in Session 0. Status: **Decided** (by Jessy), **Adopted** (follows from `CLAUDE.md` or this plan; overrule if wrong), **Open** (needs Jessy).
 
-**Decided Dec 4 (continued):** (1) repo stays in its current org account on Jessy's personal GitHub for now; (2) the canonical instances listed here are accepted, hosted target still open; (5) no control-plane UI, Polaris + SRM is the surface.
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| 1 | Repo home | Decided Dec 4 | Stays at `jessyblackducktest/nasa-dashboard` for now. Transfer or fork to a Black Duck org later; history is kept either way. |
+| 2 | Canonical instances | Decided Dec 4 | The instances in `docs/ENVIRONMENTS.md`. URLs still need checking against Confluence before each tool's session. |
+| 2b | Hosted app target for Seeker/DAST | Partly decided | Run it more than one way: k8s via the existing Helm chart (primary; also feeds the IaC scan and a Seeker agent in the pod), plus a local container for quick runs. **Open: which cluster or host.** |
+| 3 | v1 tool scope | Adopted | v1: Polaris, Black Duck SCA (Detect), Signal + Claude plugin, Code Sight, Coverity, SRM. v2: Seeker, BDBA, fAST Dynamic. Defensics unconfirmed. |
+| 4 | Tenant ownership and credentials | **Open** | Who owns each tenant's demo project and its credentials (Keeper folder, rotation). |
+| 5 | Control-plane UI | Decided Dec 4 | No custom UI. Polaris + SRM is the only surface; `quackin-time-app` is not rebuilt. |
+| 6 | Layout | Adopted | As in `CLAUDE.md`: `scenarios/`, `tests/`, `Makefile`, `docs/` and one workflow per tool at the root; app code and `src/vulnerable/` untouched. |
+| 7 | Phase vocabulary | Adopted | Phases 1 CI/CD spine, 2 dynamic layer, 3 full platform (May 18 chat, as in `CLAUDE.md`). The OneNote list is the scenario spine in `docs/SCENARIOS.md`. |
+| 8 | Token names | Decided Dec 4 | `demo-env-<tool>-<type>`; map in `docs/NAMING.md`. |
+| 9 | DuckTrack | Adopted | Retired; not in use and its files are lost. |
 
-1. Home: keep `nasa-dashboard` where it is, or transfer it to a Black Duck GitHub org so SEs can adopt it? (Recommend transfer or fork into the org later; history is preserved either way.)
-2. Which Polaris/SCA/SRM instances are the canonical demo targets (C.Dev, `poc.polaris`, `sca377.poc`, `*.demo.blackduck.com`), and where does the app run for DAST/Seeker?
-   (original question: Hosted app target: where does nasa-dashboard run for DAST/Seeker (k8s cluster, VM, ephemeral)?)
-3. Which tools are in scope for v1. (Recommend: Polaris, SCA/Detect, Signal+Claude plugin, CodeSight, Coverity, SRM; v2: Seeker, BDBA, fastDAST.)
-4. One tenant per tool: use `demo.*` shared instances or an SE-owned Polaris tenant? Who owns credentials (Keeper)?
-5. Control-plane UI: bring `quackin-time-app` into this repo (e.g. `control-plane/`), rebuild it, or drop it in favor of Polaris + SRM as the only surface? Where is the zip?
-6. Layout: how to separate demo automation from the intentionally vulnerable app code so scanners and SEs can tell them apart (recommend `scenarios/`, `docs/`, `Makefile`, `.github/workflows/` at root; app code untouched).
+### Open: 2b, which host runs the k8s target
+
+- **Option A, managed cloud cluster (EKS/AKS/GKE) in a Black Duck SE account.** Reachable by SaaS Seeker and fAST Dynamic, so it is the closest to a customer setup. Needs a cloud account owner and has a running cost. Ingress should be IP-allowlisted, since the app is deliberately vulnerable.
+- **Option B, local cluster on the SE laptop (kind / k3d / Docker Desktop).** Free and fast to reset, and it still shows the Helm chart and IaC story. Only on-prem or agent-based tools reach it; SaaS fAST Dynamic cannot reach it without a tunnel.
+- **Option C, the existing demo infrastructure next to `seeker.demo.blackduck.com`.** Reuses shared SE hosting and gets Seeker wiring for free if that environment already runs agents. Depends on the owners of that environment agreeing, and resets would touch shared hosting.
+
+### Open: 4, tenant ownership
+
+- **Option A, shared SE demo tenants (`*.demo.blackduck.com`, `sca377.poc`) with a dedicated demo-env project and service tokens.** No new tenants, and what SEs see matches what they demo today. Needs the tenant owners' OK, plus a rule for who resets data so SEs don't trample each other.
+- **Option B, an SE-owned Polaris tenant (or C.Dev) for this environment, with shared demo instances for the other tools.** Polaris is where most of the demo happens, so owning it allows free resets and policy changes. Means one more tenant to keep licensed and current.
+- **Option C, Jessy owns everything for now, with credentials in a personal Keeper folder.** The fastest route through the Dec 22 deadline. It doesn't scale to other SEs, so it would need revisiting at packaging time (Session 7).
 
 ## 5. Phased plan
 
