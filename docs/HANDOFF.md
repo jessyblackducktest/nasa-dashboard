@@ -27,8 +27,14 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 ### Blockers
 - Use Case 3 drift: the runbook's pre-seeded `nasa-dashboard` BOM came from a 19-dep `requirements.txt` (with Pillow, PyYAML and others). `main` now has 12 deps, so a rescan will not reproduce the demo data. Recorded under Known issues in SCENARIOS.md.
 
-### Decisions needed
-1. **Hosted k8s target (PLAN 4, item 2b):** managed cloud cluster, local kind/k3d, or the existing Seeker demo hosting.
-2. **Tenant ownership (PLAN 4, item 4):** shared demo tenants, an SE-owned Polaris tenant, or Jessy-owned for now.
-3. **Stale Fix-PR branches:** push the 7 `BD-PR-Polaris-*` commits back as archive tags (useful before/after pairs for the Fix PR beat), or let them go.
-4. Confirm the "Adopted" rows in PLAN 4 (v1 scope, layout, phase vocabulary, DuckTrack retired).
+### Decisions (answered by Jessy, Dec 4, same session)
+1. **Hosted target:** local k3d is primary; a managed cloud cluster is a documented, disabled backup until a running cost is approved. Recorded in PLAN 4 (2b) and ENVIRONMENTS.md; `make cluster-up` / `deploy` / `cluster-down` stubs added for Session 6.
+2. **Tenant ownership:** Jessy owns all tenants, projects and credentials for now; revisit in Session 7.
+3. **Old Fix-PR branches:** ignore.
+
+### Decisions still needed
+- Jessy's stage list for `docs/SCENARIOS.md` (the draft is there to edit).
+- Confirm the "Adopted" rows in PLAN 4 (v1 scope, layout, phase vocabulary, DuckTrack retired).
+
+### New blocker
+- k3d needs a container runtime. None is installed (no Docker Desktop, Colima, OrbStack or Rancher Desktop), and neither are `k3d` and `kubectl`. Jessy should install one before Session 6; Docker Desktop also needs a licence check for company use.

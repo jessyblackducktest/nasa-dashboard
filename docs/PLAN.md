@@ -126,26 +126,21 @@ Updated 2026-12-04 in Session 0. Status: **Decided** (by Jessy), **Adopted** (fo
 |---|---|---|---|
 | 1 | Repo home | Decided Dec 4 | Stays at `jessyblackducktest/nasa-dashboard` for now. Transfer or fork to a Black Duck org later; history is kept either way. |
 | 2 | Canonical instances | Decided Dec 4 | The instances in `docs/ENVIRONMENTS.md`. URLs still need checking against Confluence before each tool's session. |
-| 2b | Hosted app target for Seeker/DAST | Partly decided | Run it more than one way: k8s via the existing Helm chart (primary; also feeds the IaC scan and a Seeker agent in the pod), plus a local container for quick runs. **Open: which cluster or host.** |
+| 2b | Hosted app target for Seeker/DAST | Decided Dec 4 | **Local k3d cluster** running the existing Helm chart (primary), plus a plain local container for quick runs. A **managed cloud cluster** (EKS/AKS/GKE) is kept as a documented, disabled backup, to switch on only if a running cost is approved. |
 | 3 | v1 tool scope | Adopted | v1: Polaris, Black Duck SCA (Detect), Signal + Claude plugin, Code Sight, Coverity, SRM. v2: Seeker, BDBA, fAST Dynamic. Defensics unconfirmed. |
-| 4 | Tenant ownership and credentials | **Open** | Who owns each tenant's demo project and its credentials (Keeper folder, rotation). |
+| 4 | Tenant ownership and credentials | Decided Dec 4 | **Jessy owns all tenants, demo projects and credentials for now** (Keeper). Revisit at SE packaging (Session 7) before other SEs adopt it. |
 | 5 | Control-plane UI | Decided Dec 4 | No custom UI. Polaris + SRM is the only surface; `quackin-time-app` is not rebuilt. |
 | 6 | Layout | Adopted | As in `CLAUDE.md`: `scenarios/`, `tests/`, `Makefile`, `docs/` and one workflow per tool at the root; app code and `src/vulnerable/` untouched. |
 | 7 | Phase vocabulary | Adopted | Phases 1 CI/CD spine, 2 dynamic layer, 3 full platform (May 18 chat, as in `CLAUDE.md`). The OneNote list is the scenario spine in `docs/SCENARIOS.md`. |
 | 8 | Token names | Decided Dec 4 | `demo-env-<tool>-<type>`; map in `docs/NAMING.md`. |
 | 9 | DuckTrack | Adopted | Retired; not in use and its files are lost. |
+| 10 | Old `BD-PR-Polaris-*` Fix-PR branches (Jul 2026) | Decided Dec 4 | Ignore. They served an earlier demo and are not needed for this setup; they remain as stale refs in the outer OneDrive checkout only. |
 
-### Open: 2b, which host runs the k8s target
+### Hosted target details (2b)
 
-- **Option A, managed cloud cluster (EKS/AKS/GKE) in a Black Duck SE account.** Reachable by SaaS Seeker and fAST Dynamic, so it is the closest to a customer setup. Needs a cloud account owner and has a running cost. Ingress should be IP-allowlisted, since the app is deliberately vulnerable.
-- **Option B, local cluster on the SE laptop (kind / k3d / Docker Desktop).** Free and fast to reset, and it still shows the Helm chart and IaC story. Only on-prem or agent-based tools reach it; SaaS fAST Dynamic cannot reach it without a tunnel.
-- **Option C, the existing demo infrastructure next to `seeker.demo.blackduck.com`.** Reuses shared SE hosting and gets Seeker wiring for free if that environment already runs agents. Depends on the owners of that environment agreeing, and resets would touch shared hosting.
-
-### Open: 4, tenant ownership
-
-- **Option A, shared SE demo tenants (`*.demo.blackduck.com`, `sca377.poc`) with a dedicated demo-env project and service tokens.** No new tenants, and what SEs see matches what they demo today. Needs the tenant owners' OK, plus a rule for who resets data so SEs don't trample each other.
-- **Option B, an SE-owned Polaris tenant (or C.Dev) for this environment, with shared demo instances for the other tools.** Polaris is where most of the demo happens, so owning it allows free resets and policy changes. Means one more tenant to keep licensed and current.
-- **Option C, Jessy owns everything for now, with credentials in a personal Keeper folder.** The fastest route through the Dec 22 deadline. It doesn't scale to other SEs, so it would need revisiting at packaging time (Session 7).
+- **Primary, local k3d.** One-node k3d cluster on the SE laptop; `helm install` from `k8s/`; image built from the `Dockerfile` and imported with `k3d image import`. Free, quick to reset, and it shows the Helm/IaC story. Limitation: SaaS fAST Dynamic and other hosted scanners cannot reach it without a tunnel, so the dynamic stages either run tools locally or wait for the backup.
+- **Backup, managed cloud cluster (disabled).** Same Helm chart, different kube context. Kept as a documented path, not built, until a running cost is approved. If enabled, put IP-allowlisted ingress in front, since the app is deliberately vulnerable.
+- **Prerequisite:** k3d needs a container runtime (Docker Desktop, Colima, OrbStack or Rancher Desktop). None is installed on Jessy's Mac as of Dec 4, and neither are `k3d` and `kubectl`.
 
 ## 5. Phased plan
 

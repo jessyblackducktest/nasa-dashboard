@@ -10,14 +10,14 @@ REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health test run lint-workflows reset scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health test run lint-workflows reset cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 health: ## Local checks: tools, app compiles, required env names set (values never printed)
 	@echo "== tools"
-	@for t in git $(PYTHON) docker helm actionlint; do \
+	@for t in git $(PYTHON) docker k3d kubectl helm actionlint; do \
 	  if command -v $$t >/dev/null 2>&1; then echo "  ok      $$t"; else echo "  missing $$t"; fi; done
 	@echo "== app"
 	@$(PYTHON) -m py_compile app.py && echo "  ok      app.py compiles"
@@ -42,6 +42,15 @@ lint-workflows: ## Lint GitHub workflows with actionlint, if installed
 
 reset: ## Reset demo state (TODO Session 3/7)
 	@echo "reset: not implemented yet (Session 3 per-stage resets, Session 7 make reset)"
+
+cluster-up: ## Create the local k3d demo cluster (TODO Session 6; needs a container runtime)
+	@echo "cluster-up: not implemented yet (Session 6). Primary target is local k3d; managed cloud is a disabled backup (docs/ENVIRONMENTS.md)."
+
+deploy: ## Build the image and helm install k8s/ into the current kube context (TODO Session 6)
+	@echo "deploy: not implemented yet (Session 6)"
+
+cluster-down: ## Delete the local k3d demo cluster (TODO Session 6)
+	@echo "cluster-down: not implemented yet (Session 6)"
 
 scan-polaris: ## Polaris SAST+SCA runs from GitHub Actions on push (TODO: workflow_dispatch)
 	@echo "Polaris scans run from .github/workflows/polaris.yml on push. UI-triggered scans fail for this project (PLAN 2c)."
