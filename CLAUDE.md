@@ -9,6 +9,8 @@ Read `docs/PLAN.md` first, then `docs/HANDOFF.md` (latest entry) at the start of
 The effort is called **Quackin Time**. Concept: one environment where every Black Duck scanner runs and reports together, Polaris + SRM as the pane of glass, Bridge CLI as connective tissue, one GitHub Actions entry point. Phases: 1 CI/CD spine, 2 dynamic layer, 3 full platform. See `docs/PLAN.md` section 2c for lessons learned (Polaris UI cannot trigger scans for this project; 401s are stale tokens; token naming convention).
 - Polaris token names: `quackin-time-<tool>-<type>`. GitHub secret names stay as the Black Duck Security Scan action expects. Never put token values in the repo, issues, or PRs, and do not read OneNote credential pages.
 
+- One name per credential: keep `docs/NAMING.md` as the single map of every secret/variable name across Action inputs, Bridge CLI, Detect, MCP, IDE, and GitHub. Check names against the pinned action's `action.yml` and current docs before wiring; docs from different teams disagree.
+
 ## Existing assets to reuse (do not rebuild)
 - Use Case 3 runbook (SBOM blast radius via Black Duck SCA MCP on `sca377.poc.blackduck.com`; projects `nasa-dashboard` 1.2.3 / 2.0.0 and `mission-telemetry-utils` 2.1.4; CVE-2026-40175 axios 0.21.0). If it is not yet in `docs/`, ask me for it or fetch it from OneDrive via the Microsoft 365 connector.
 - Design rule from the May 2026 plan: Polaris and SRM as the control plane, Bridge CLI as connective tissue, phased static / dynamic / platform coverage.

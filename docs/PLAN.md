@@ -60,6 +60,17 @@ Also layered on top: the AI layer (Code Sight, Signal, Polaris Issue MCP) and th
 
 **Phase tracker (reconstructed):** Phase 1 is partly done. Done: repo, Polaris secrets, Polaris SCA+SAST via Actions, PR comments. Not done: standalone Black Duck SCA job (disabled), Coverity Connect scan, `coverity.yaml`, PR gate test on Critical, container scan. Phases 2 and 3: not started.
 
+**OneNote content (read from screenshots, Dec 4):**
+- *Breakdown / dump pages* hold the **original scenario spine**, which should become `docs/SCENARIOS.md`:
+  - Phase 1 (Core Unified Demo): 1 configure Polaris with a sample app; 2 enable SCA with known-vulnerable dependencies; 3 add Coverity SAST via Bridge CLI (hardcoded secret or SQL injection); 4 add a container scan (BDBA/DHI) on an old base image; 5 show OSS CVE, SAST defect, and container CVE in one Polaris dashboard; 6 apply an SRM risk policy that blocks on Critical, showing the gate fail and the remediation path.
+  - Phase 2 (Shift-Left + Runtime): Code Sight + Signal Developer finds the same SCA vuln in the IDE before commit; Signal agentic fix applied in VS Code and confirmed cleared in Polaris; Seeker IAST confirms a Coverity finding as exploitable at runtime, raising priority in SRM; fAST Dynamic API fuzz aggregated with static results.
+  - Phase 3 (Full Portfolio): Defensics protocol fuzzing routed to SRM; SRM executive dashboard (aggregate risk across tools, projects, environments); compliance reporting (NIST, SOC 2, CWE Top 25); Bridge CLI as the universal connector for GitHub Actions, Jenkins, and GitLab.
+  - Note: these OneNote phases differ slightly from the chat's phases (dynamic layer in 2 vs. Code Sight/Signal in 2). Pick one definition in Session 0; this plan treats the OneNote version as the scenario spine.
+- *V1.0 / V2.0 (worked) / Setup GH / Repo Files:* V1.0 is the combined SCA + Coverity + Polaris workflow for `bd-unified-demo`; V2.0 (May 22) is the version that worked for nasa-dashboard (Polaris SCA only, Python 3.11, project `jessy-nasa-dashboard`). The repo has since moved to SAST+SCA on Python 3.9.
+- *Creds page:* holds a naming map (Polaris token name to GitHub secret) and many credential values in plain text. **Do not use or copy these.** Recommend rotating any still-live values and moving them to Keeper or a password-protected page.
+
+**Recurring blocker: credential and variable names differ by product team.** Examples in what has been read: the Polaris action secret `POLARIS_SERVER_URL` vs. a Black Duck auto-generated workflow expecting a `POLARIS_URL` repository variable; Black Duck SCA as `BLACKDUCK_URL`/`BLACKDUCK_API_TOKEN` (OneNote, chat) vs. `BLACKDUCKSCA_URL`/`BLACKDUCKSCA_TOKEN` (this repo); Bridge CLI `BRIDGE_POLARIS_SERVERURL`/`BRIDGE_POLARIS_ACCESSTOKEN` and `BRIDGE_SIGNAL_LLM_KEY`; Signal MCP `BLACKDUCK_MCP_GATEWAY_KEY` in one Confluence page and `BLACKDUCK_MCP_LLM_KEY` in another; Code Sight `CODESIGHT_DESKTOP_TOKEN_SOURCE`. The fix is a single source of truth: **`docs/NAMING.md`**, a table of each credential with its name in every consumer (Action input, Bridge env var, Detect env var, MCP, IDE, GitHub secret/variable), the pinned version it was verified against, and a verified date. Wire nothing new until its row exists.
+
 ## 3. Gaps found
 
 Repo / app
@@ -73,6 +84,7 @@ Repo / app
 8. **The use-case runbook, and likely other recent edits, live only in OneDrive copies.** GitHub `main` (b95673e, Nov 17) and the OneDrive copies (Nov 10 to 17 timestamps) must be reconciled before anything is built. The repo also shows two GitHub owners in history (`jessymcdermott`, `jessyblackducktest`).
 9. Scenarios are scattered: use-case runbook (OneDrive), OneNote flow, Gartner scripts, Confluence pages. No single numbered list ties use cases to tools, instances, and seed data.
 10a. The control-plane UI (`quackin-time-app`) is not in the repo and its zip could not be found; the workflow lacks `workflow_dispatch`.
+10c. No single credential/variable naming map; names differ by team and doc (see 2c). `docs/NAMING.md` does not exist.
 10b. Phase numbering exists in two vocabularies (Quackin phases 1-3 and the session plan below). Section 5 maps them.
 10. Instance sprawl: SCA at `sca377.poc`, Polaris at C.Dev or `poc.polaris`, Jira at a separate site; the repo CI points at secrets whose targets are not documented.
 
@@ -116,12 +128,13 @@ Mapping to Quackin Time phases: Sessions 1-2 finish **Phase 1** (CI/CD spine); S
 - Answer the five decisions; add this plan to `docs/PLAN.md` in nasa-dashboard on a branch; scaffold `Makefile` and docs; write `docs/SCENARIOS.md` skeleton from your memory of Stages 1-N.
 
 **Phase 1: Fix the baseline (Sessions 1-2)**
+- Create `docs/NAMING.md` (credential/variable naming map, verified against the pinned action's `action.yml` and current docs) before touching CI.
 - Add `.env.example`, a real `tests/` suite (a few tests that pass before and after a dependency fix), fill the empty docs and test-data files.
 - Rewrite `openapi.yml` properly. Merge or delete stale branches.
 - Re-enable Black Duck SCA job (fix URL/token) and replace the container job with BDBA / SCA container scan. Wire IaC scan.
 
 **Phase 2: Scenario spine (Session 3)**
-- Start from the existing numbered use cases (Use Case 3 exists) and the Demo Factory videos; map each to a tool, instance, seed data and reset step. Define numbered stages (e.g., 1 commit and scan, 2 PR feedback, 3 triage and policy, 4 exception/Jira, 5 Signal agentic fix with tests, 6 SBOM/VEX before and after, 7 portfolio/SRM view). Each stage: goal, tool, click-path or command, expected result, reset step, known issues.
+- Seed `docs/SCENARIOS.md` from the OneNote Phase 1-3 steps in section 2c, then add the numbered use cases. Start from the existing numbered use cases (Use Case 3 exists) and the Demo Factory videos; map each to a tool, instance, seed data and reset step. Define numbered stages (e.g., 1 commit and scan, 2 PR feedback, 3 triage and policy, 4 exception/Jira, 5 Signal agentic fix with tests, 6 SBOM/VEX before and after, 7 portfolio/SRM view). Each stage: goal, tool, click-path or command, expected result, reset step, known issues.
 
 **Phase 3: Add tools (Sessions 4-6)**
 - One session per tool group: Coverity + SRM; Signal (Bridge stage, MCP, Claude plugin with scripted prompts, LLM key handling); Seeker + BDBA + fastDAST (needs hosted target).
