@@ -2,7 +2,7 @@
 
 Append one entry per session: Done / Next / Blockers / Decisions needed. Newest at the bottom.
 
-## Session 0: reconcile and scaffold (2026-12-04, branch `session-0-reconcile`)
+## Session 0: reconcile and scaffold (2026-12-04, branch `session-0-reconcile`): DONE
 
 ### Done
 - Reconciled the OneDrive copies with GitHub `main` (a413526):
@@ -19,7 +19,6 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - No scans and no tenant calls. Instance URLs were not checked against Confluence this session: ENVIRONMENTS.md copies them from PLAN.md and says so.
 
 ### Next
-- Jessy: give the stage list for `docs/SCENARIOS.md` (the draft is there to edit).
 - Session 1: `.env.example`, `tests/`, fill the empty docs and test-data files, real `openapi.yml`.
 - Before Session 2: verify `docs/NAMING.md` rows for Polaris and Black Duck SCA against the pinned `black-duck-security-scan@v2` `action.yml` and current Detect docs.
 - Add `workflow_dispatch` to `polaris.yml` so `make scan-polaris` can trigger a run (it changes shared CI, so ask first).
@@ -32,9 +31,10 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 2. **Tenant ownership:** Jessy owns all tenants, projects and credentials for now; revisit in Session 7.
 3. **Old Fix-PR branches:** ignore.
 
-### Decisions still needed
-- Jessy's stage list for `docs/SCENARIOS.md` (the draft is there to edit).
-- Confirm the "Adopted" rows in PLAN 4 (v1 scope, layout, phase vocabulary, DuckTrack retired).
+### Closed out (Dec 4, same session)
+- Jessy confirmed every "Adopted" row in PLAN 4 (v1 scope, layout, phase vocabulary, DuckTrack retired). Defensics is out of v1; stage 15 stays a placeholder.
+- The 15-stage draft in `docs/SCENARIOS.md` is approved as the starting spine. Added stage 16, Polaris Issue MCP (Claude queries Polaris findings), to be scripted in Session 5 from the Polaris MCP video scripts. Those scripts are not in M365 search or the repo yet; bring them in at the start of Session 5.
+- No Session 0 decisions remain open. **Session 0 is done**; next is Session 1 (baseline fixes), once PR #31 is merged.
 
 ### New blocker
 - k3d needs a container runtime. None is installed (no Docker Desktop, Colima, OrbStack or Rancher Desktop), and neither are `k3d` and `kubectl`. Jessy should install one before Session 6; Docker Desktop also needs a licence check for company use.
