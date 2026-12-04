@@ -120,7 +120,9 @@ SE packaging
 
 ## 4. Decisions needed before building (Session 0)
 
-**Decided Dec 4:** (1) repo stays in its current org account on Jessy's personal GitHub for now; (2) the canonical instances listed here are accepted, hosted target still open; (5) no control-plane UI, Polaris + SRM is the surface.
+**Decided Dec 4:** hosted target: run it more than one way to showcase more use cases. Recommendation: k8s (the Helm chart exists, so it also feeds the IaC scan and a Seeker agent in the pod) as primary, plus a local container for quick runs; the exact host is still to choose in Session 0.
+
+**Decided Dec 4 (continued):** (1) repo stays in its current org account on Jessy's personal GitHub for now; (2) the canonical instances listed here are accepted, hosted target still open; (5) no control-plane UI, Polaris + SRM is the surface.
 
 1. Home: keep `nasa-dashboard` where it is, or transfer it to a Black Duck GitHub org so SEs can adopt it? (Recommend transfer or fork into the org later; history is preserved either way.)
 2. Which Polaris/SCA/SRM instances are the canonical demo targets (C.Dev, `poc.polaris`, `sca377.poc`, `*.demo.blackduck.com`), and where does the app run for DAST/Seeker?
@@ -157,9 +159,9 @@ Mapping to Quackin Time phases: Sessions 1-2 finish **Phase 1** (CI/CD spine); S
 **Phase 5: Sustain**
 - Owner list, refresh on each Black Duck/Polaris release (existing Field Readiness checklist already has an SE "update demo" line), quarterly review.
 
-## 6. Working-session cadence (proposal)
+## 6. Working-session cadence (compressed Dec 4 to finish before the holidays)
 
-Seven sessions of about 90 minutes, twice a week, starting with Session 0. Each session ends with a handoff note in `docs/HANDOFF.md` (done, next, blockers) so the Claude Code instance resumes cleanly.
+All sessions 10:00 ET: S0 Mon Dec 8; S1 Tue Dec 9; S2 Thu Dec 11; S3 Mon Dec 15; S4 Tue Dec 16; S5 Wed Dec 17; S6 Thu Dec 18 (stretch: Seeker, BDBA, fastDAST, needs the hosted target); S7 Mon Dec 22 (SE packaging). Dec 19 is buffer. Claude Code can run more than one session a day if you have time; the limits are your decisions and tenant access.
 
 ## 7. What I could not see
 
