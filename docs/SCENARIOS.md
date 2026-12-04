@@ -2,11 +2,11 @@
 
 The numbered scenario spine for the SE demo environment. Every scenario uses the same template: goal, tool, steps, expected result, reset, known issues. Scripts live in `scenarios/` and are run with `make` targets once they exist.
 
-Status: skeleton from Session 0 (2026-12-04). **The stage list below is a draft waiting on Jessy's list.** It merges the OneNote scenario spine (PLAN 2c) with the stage outline in PLAN section 5. Session 3 fills in the steps and scripts.
+Status: Session 0 (2026-12-04). **Jessy approved this stage list as the starting spine on Dec 4.** It merges the OneNote scenario spine (PLAN 2c) with the stage outline in PLAN section 5. Session 3 fills in the steps and scripts.
 
 Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform. The AI layer (Code Sight, Signal, MCP) runs across phases.
 
-## Stage list (draft, confirm with Jessy)
+## Stage list (approved starting spine)
 
 | # | Stage | Phase | Tools | Status |
 |---|---|---|---|---|
@@ -24,7 +24,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 | 12 | fAST Dynamic API scan aggregated with static results | 2 | fAST Dynamic, SRM | Needs hosted target and a real `openapi.yml` |
 | 13 | Portfolio view: SRM executive dashboard across tools | 3 | SRM | Not built |
 | 14 | Compliance reporting (NIST, SOC 2, CWE Top 25) | 3 | SRM / Polaris | Not built |
-| 15 | Defensics protocol fuzzing into SRM | 3 | Defensics | Scope unconfirmed |
+| 15 | Defensics protocol fuzzing into SRM | 3 | Defensics | Placeholder: out of v1 (PLAN decision 3) |
+| 16 | Polaris Issue MCP: Claude queries Polaris findings in plain language | AI | Polaris Issue MCP, Claude | Not built (Session 5); source: Polaris MCP video scripts |
 
 ## Scenario template
 
@@ -50,3 +51,16 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Known issues:
   - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 12 Python deps (Pillow and PyYAML were removed on main). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
   - Detect needs `detect.accuracy.required=NONE` per the runbook; an older chat suggested `LOW`. Verify against current Detect docs before scripting the rescan.
+
+## Stage 16: Polaris Issue MCP (Claude queries Polaris findings)
+
+- Goal: show a developer or AppSec analyst asking Claude about Polaris findings for `nasa-dashboard` in plain language (what is critical on `main`, where it is, how to fix it) without opening the Polaris UI. It is the Polaris counterpart of Stage 6, which does the same against Black Duck SCA.
+- Tool / instance: Polaris Issue MCP server in Claude Code or Claude Desktop, against the Polaris tenant in `docs/ENVIRONMENTS.md`; app/project `jessy-nasa-dashboard`, branch `main`.
+- Seed data: findings from the Stage 1 CI scan (the intentional flaws in `src/vulnerable/`, the hardcoded secret, and old pinned deps).
+- Steps: to be written in Session 5 from the Polaris MCP video scripts (four variants, from the claude.ai export; see PLAN 2c). Bring those scripts into the repo first, then turn their prompts into the numbered steps here.
+- Expected result: Claude lists and explains Polaris issues that match what the Polaris UI shows for the same branch.
+- Reset: none needed if the stage is read-only. If it triages or changes issue status, reset those issues after the demo.
+- Known issues:
+  - UD-17215: a bad or stale Polaris token in the Claude plugin gives an unclear error. Check the token first (`docs/RUNBOOK.md`).
+  - Before Session 5, verify the MCP package name, version and config keys against current docs. `@black-duck/mcp-server` is an internal Artifactory build (PLAN 2), and the `docs/NAMING.md` rows for it are unverified.
+
