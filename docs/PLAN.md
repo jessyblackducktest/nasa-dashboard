@@ -120,6 +120,8 @@ SE packaging
 
 ## 4. Decisions needed before building (Session 0)
 
+**Decided Dec 4:** (1) repo stays in its current org account on Jessy's personal GitHub for now; (2) the canonical instances listed here are accepted, hosted target still open; (5) no control-plane UI, Polaris + SRM is the surface.
+
 1. Home: keep `nasa-dashboard` where it is, or transfer it to a Black Duck GitHub org so SEs can adopt it? (Recommend transfer or fork into the org later; history is preserved either way.)
 2. Which Polaris/SCA/SRM instances are the canonical demo targets (C.Dev, `poc.polaris`, `sca377.poc`, `*.demo.blackduck.com`), and where does the app run for DAST/Seeker?
    (original question: Hosted app target: where does nasa-dashboard run for DAST/Seeker (k8s cluster, VM, ephemeral)?)
