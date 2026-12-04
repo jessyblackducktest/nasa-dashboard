@@ -91,7 +91,7 @@ Repo / app
 5. `api/openapi.yml` has no params, schemas, or auth, so it is too thin for API scanning.
 6. Hosted under a personal GitHub account (`jessyblackducktest`; history shows `jessymcdermott`), with a personal Polaris app name (`jessy-nasa-dashboard`). SEs cannot reasonably adopt that.
 7. The Claude session used for this work cannot push to the repo (GitHub app not installed for it).
-8. **The use-case runbook, and likely other recent edits, live only in OneDrive copies.** GitHub `main` (b95673e, Nov 17) and the OneDrive copies (Nov 10 to 17 timestamps) must be reconciled before anything is built. The repo also shows two GitHub owners in history (`jessymcdermott`, `jessyblackducktest`).
+8. *(Resolved in Session 0, 2026-12-04: the outer OneDrive checkout `Desktop/nasa-dashboard/` is at an older commit, 52ba54c, an ancestor of `main`, with only file-mode differences; the runbook and SBOM exports are now in the repo. Original note follows.)* **The use-case runbook, and likely other recent edits, live only in OneDrive copies.** GitHub `main` (b95673e, Nov 17) and the OneDrive copies (Nov 10 to 17 timestamps) must be reconciled before anything is built. The repo also shows two GitHub owners in history (`jessymcdermott`, `jessyblackducktest`).
 9. Scenarios are scattered: use-case runbook (OneDrive), OneNote flow, Gartner scripts, Confluence pages. No single numbered list ties use cases to tools, instances, and seed data.
 10a. The control-plane UI (`quackin-time-app`) is not in the repo and its zip could not be found; the workflow lacks `workflow_dispatch`.
 10c. No single credential/variable naming map; names differ by team and doc (see 2c). `docs/NAMING.md` does not exist.
@@ -118,19 +118,29 @@ Stack coverage
 SE packaging
 - No reset/seed script, no health check, no per-product demo script, no runbook, no ownership/refresh cadence.
 
-## 4. Decisions needed before building (Session 0)
+## 4. Decisions (Session 0)
 
-**Decided Dec 4:** hosted target: run it more than one way to showcase more use cases. Recommendation: k8s (the Helm chart exists, so it also feeds the IaC scan and a Seeker agent in the pod) as primary, plus a local container for quick runs; the exact host is still to choose in Session 0.
+Updated 2026-12-04 in Session 0. All Session 0 decisions are settled: **Decided** rows were Jessy's calls; **Confirmed** rows were proposed from `CLAUDE.md` or this plan and confirmed by Jessy on Dec 4.
 
-**Decided Dec 4 (continued):** (1) repo stays in its current org account on Jessy's personal GitHub for now; (2) the canonical instances listed here are accepted, hosted target still open; (5) no control-plane UI, Polaris + SRM is the surface.
+| # | Decision | Status | Answer |
+|---|---|---|---|
+| 1 | Repo home | Decided Dec 4 | Stays at `jessyblackducktest/nasa-dashboard` for now. Transfer or fork to a Black Duck org later; history is kept either way. |
+| 2 | Canonical instances | Decided Dec 4 | The instances in `docs/ENVIRONMENTS.md`. URLs still need checking against Confluence before each tool's session. |
+| 2b | Hosted app target for Seeker/DAST | Decided Dec 4 | **Local k3d cluster** running the existing Helm chart (primary), plus a plain local container for quick runs. A **managed cloud cluster** (EKS/AKS/GKE) is kept as a documented, disabled backup, to switch on only if a running cost is approved. |
+| 3 | v1 tool scope | Confirmed Dec 4 | v1: Polaris, Black Duck SCA (Detect), Signal + Claude plugin, Code Sight, Coverity, SRM. v2: Seeker, BDBA, fAST Dynamic. **Defensics is out of v1**; stage 15 stays a placeholder. |
+| 4 | Tenant ownership and credentials | Decided Dec 4 | **Jessy owns all tenants, demo projects and credentials for now** (Keeper). Revisit at SE packaging (Session 7) before other SEs adopt it. |
+| 5 | Control-plane UI | Decided Dec 4 | No custom UI. Polaris + SRM is the only surface; `quackin-time-app` is not rebuilt. |
+| 6 | Layout | Confirmed Dec 4 | As in `CLAUDE.md`: `scenarios/`, `tests/`, `Makefile`, `docs/` and one workflow per tool at the root; app code and `src/vulnerable/` untouched. |
+| 7 | Phase vocabulary | Confirmed Dec 4 | Phases 1 CI/CD spine, 2 dynamic layer, 3 full platform (May 18 chat, as in `CLAUDE.md`). The OneNote list is the scenario spine in `docs/SCENARIOS.md`. |
+| 8 | Token names | Decided Dec 4 | `demo-env-<tool>-<type>`; map in `docs/NAMING.md`. |
+| 9 | DuckTrack | Confirmed Dec 4 | Retired; not in use and its files are lost. |
+| 10 | Old `BD-PR-Polaris-*` Fix-PR branches (Jul 2026) | Decided Dec 4 | Ignore. They served an earlier demo and are not needed for this setup; they remain as stale refs in the outer OneDrive checkout only. |
 
-1. Home: keep `nasa-dashboard` where it is, or transfer it to a Black Duck GitHub org so SEs can adopt it? (Recommend transfer or fork into the org later; history is preserved either way.)
-2. Which Polaris/SCA/SRM instances are the canonical demo targets (C.Dev, `poc.polaris`, `sca377.poc`, `*.demo.blackduck.com`), and where does the app run for DAST/Seeker?
-   (original question: Hosted app target: where does nasa-dashboard run for DAST/Seeker (k8s cluster, VM, ephemeral)?)
-3. Which tools are in scope for v1. (Recommend: Polaris, SCA/Detect, Signal+Claude plugin, CodeSight, Coverity, SRM; v2: Seeker, BDBA, fastDAST.)
-4. One tenant per tool: use `demo.*` shared instances or an SE-owned Polaris tenant? Who owns credentials (Keeper)?
-5. Control-plane UI: bring `quackin-time-app` into this repo (e.g. `control-plane/`), rebuild it, or drop it in favor of Polaris + SRM as the only surface? Where is the zip?
-6. Layout: how to separate demo automation from the intentionally vulnerable app code so scanners and SEs can tell them apart (recommend `scenarios/`, `docs/`, `Makefile`, `.github/workflows/` at root; app code untouched).
+### Hosted target details (2b)
+
+- **Primary, local k3d.** One-node k3d cluster on the SE laptop; `helm install` from `k8s/`; image built from the `Dockerfile` and imported with `k3d image import`. Free, quick to reset, and it shows the Helm/IaC story. Limitation: SaaS fAST Dynamic and other hosted scanners cannot reach it without a tunnel, so the dynamic stages either run tools locally or wait for the backup.
+- **Backup, managed cloud cluster (disabled).** Same Helm chart, different kube context. Kept as a documented path, not built, until a running cost is approved. If enabled, put IP-allowlisted ingress in front, since the app is deliberately vulnerable.
+- **Prerequisite:** k3d needs a container runtime (Docker Desktop, Colima, OrbStack or Rancher Desktop). None is installed on Jessy's Mac as of Dec 4, and neither are `k3d` and `kubectl`.
 
 ## 5. Phased plan
 
