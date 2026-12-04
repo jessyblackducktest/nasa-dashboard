@@ -9,7 +9,7 @@ You are helping me build a unified Black Duck demo environment for Sales Enginee
 Today's session goal: **[Session N: e.g. "Session 1, fix the nasa-dashboard baseline"]**.
 
 Context you should know:
-- This effort is codenamed Quackin Time. Prior design and lessons are in `docs/PLAN.md` section 2c; do not redo the architecture discussion. Ask me for the shared Claude chat PDF, `quackin-time-app.zip`, or OneNote pages if you need them.
+- "Quackin Time" is just Jessy's nickname for this idea, not a formal name. Prior design and lessons are in `docs/PLAN.md` section 2c; do not redo the architecture discussion. Ask me for the shared Claude chat PDF, `quackin-time-app.zip`, or OneNote pages if you need them.
 - Prior work exists outside the repo: `docs/usecase3-demo-runbook.md` and other copies of nasa-dashboard in my OneDrive, plus my May 2026 unified-environment plan (Polaris + SRM control plane, Bridge CLI as connective tissue). The Microsoft 365 connector can search them. Reconcile before building.
 - The reference app is `nasa-dashboard` (deliberately vulnerable). Do not remove the intentional vulnerabilities.
 - Known baseline gaps are listed in PLAN.md section 3. Start from that list rather than rediscovering it.
