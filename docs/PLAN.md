@@ -69,6 +69,16 @@ Also layered on top: the AI layer (Code Sight, Signal, Polaris Issue MCP) and th
 - *V1.0 / V2.0 (worked) / Setup GH / Repo Files:* V1.0 is the combined SCA + Coverity + Polaris workflow for `bd-unified-demo`; V2.0 (May 22) is the version that worked for nasa-dashboard (Polaris SCA only, Python 3.11, project `jessy-nasa-dashboard`). The repo has since moved to SAST+SCA on Python 3.9.
 - *Creds page:* holds a naming map (Polaris token name to GitHub secret) and many credential values in plain text. **Do not use or copy these.** Recommend rotating any still-live values and moving them to Keeper or a password-protected page.
 
+**Added from the claude.ai export (Dec 4):** read the "Integrating Black Ducks products into one tool" chat (May 4 to Jun 26) and related chats. New facts:
+- **Phase definition:** the May 18 chat plan (Phase 1 CI/CD spine, 2 dynamic layer, 3 full platform) is the one `CLAUDE.md` already uses. Recommend adopting it as canonical and keeping the OneNote list only as the scenario spine.
+- **Token map agreed in chat (Jun 25):** `quackin-time-polaris-access-token` to `POLARIS_ACCESS_TOKEN`; `quackin-time-sca-api-token` to `BLACKDUCK_API_TOKEN`; `quackin-time-coverity-passphrase` to `COVERITY_PASSPHRASE`; `quackin-time-srm-api-key` to `SRM_API_KEY`; `quackin-time-codesight-token` for the Code Sight token. A GitHub secret named after the Polaris token (for example `quackin-time-demo`) should not exist. The SCA names differ from this repo's `BLACKDUCKSCA_*`; resolve in `docs/NAMING.md`.
+- **Detect accuracy:** a May 21 chat fix suggested `detect.accuracy.required=LOW` for the pip parse failure; other notes say `NONE`. Verify against current docs.
+- **Control-plane app (Jun 26):** built as a local Node/Express app with `.env` credentials, real Polaris connection test, `workflow_dispatch` trigger, run history and findings. It was never pushed anywhere reachable, and the export holds no code for it (the export's artifacts are unrelated). Decision still open: rebuild under `control-plane/`, or drop it.
+- **DuckTrack** (Java/Spring Boot, seeded CVEs) was generated as files in the chat and is likewise not in the export. Treat as retired unless you find the zip.
+- **Reasoning on hybrid/on-prem:** Coverity and Defensics are the on-prem pieces; all traffic is outbound HTTPS to SaaS (proxy settings via Bridge env vars, unverified).
+- **Related but separate work:** Polaris MCP video scripts (four variants) and the Polaris integrations content roadmap from Corey (Jun 22). The scripts can seed MCP scenarios; the roadmap is a content backlog, not demo-env scope.
+- The memories file confirms Quackin Time as the active project; other chats in the export are personal and were not read.
+
 **Recurring blocker: credential and variable names differ by product team.** Examples in what has been read: the Polaris action secret `POLARIS_SERVER_URL` vs. a Black Duck auto-generated workflow expecting a `POLARIS_URL` repository variable; Black Duck SCA as `BLACKDUCK_URL`/`BLACKDUCK_API_TOKEN` (OneNote, chat) vs. `BLACKDUCKSCA_URL`/`BLACKDUCKSCA_TOKEN` (this repo); Bridge CLI `BRIDGE_POLARIS_SERVERURL`/`BRIDGE_POLARIS_ACCESSTOKEN` and `BRIDGE_SIGNAL_LLM_KEY`; Signal MCP `BLACKDUCK_MCP_GATEWAY_KEY` in one Confluence page and `BLACKDUCK_MCP_LLM_KEY` in another; Code Sight `CODESIGHT_DESKTOP_TOKEN_SOURCE`. The fix is a single source of truth: **`docs/NAMING.md`**, a table of each credential with its name in every consumer (Action input, Bridge env var, Detect env var, MCP, IDE, GitHub secret/variable), the pinned version it was verified against, and a verified date. Wire nothing new until its row exists.
 
 ## 3. Gaps found
@@ -151,10 +161,10 @@ Seven sessions of about 90 minutes, twice a week, starting with Session 0. Each 
 
 ## 7. What I could not see
 
-- OneNote page contents (the connector cannot open `.one` pages), including your May 20 plan text, the credentials page (deliberately not sought), and the "PR remediation with AI" page.
-- `quackin-time-app.zip`, the strategy doc, and diagrams from the earlier chat (outputs of that chat, not attached).
-- Use Cases 1, 2, 4+ runbooks; other earlier Claude chats (you mentioned an export is not working yet); Copilot history beyond one short session; a dedicated `codesight` repo; `~/.codex`; `~/Desktop/nasa-dashboard.worktrees`.
-- Changes may be needed once those are seen; Session 0 starts by collecting them.
+- OneNote page contents beyond your screenshots, including your May 20 plan text and the "PR remediation with AI" page. The May 18 plan text is recovered from the export (see 2c).
+- `quackin-time-app.zip`, DuckTrack, the strategy doc and diagrams: chat outputs not present in the export or on your connected folders. Check `~/Desktop`, `~/Documents`, and the chat's download history.
+- Use Cases 1, 2, 4+ runbooks; Copilot history beyond one short session; a dedicated `codesight` repo; `~/.codex`; `~/Desktop/nasa-dashboard.worktrees`.
+- The "Testing code with VS Code" chat (194 messages, Mar to May) was only skimmed; it covers the early Code Sight and nasa-dashboard setup.
 
 ## 8. Sources
 
