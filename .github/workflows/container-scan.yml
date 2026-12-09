@@ -4,8 +4,8 @@ name: Container Scan
 # with Detect CONTAINER_SCAN in Black Duck SCA. Polaris rejects container scans
 # for this project (HTTP 400), so this replaces the old Polaris container job.
 # Needs Black Duck SCA Secure Container + Match as a Service on the server and
-# a unique project version (docs/NAMING.md). Licence not confirmed yet, so the
-# job reports but does not fail the workflow.
+# a unique project version (docs/NAMING.md). Licence not confirmed yet, so a
+# failed scan step is reported as a warning and does not fail the job.
 
 on:
   push:
@@ -25,7 +25,6 @@ permissions:
 jobs:
   container-scan:
     runs-on: ubuntu-24.04
-    continue-on-error: true
     env:
       DETECT_PROJECT_NAME: nasa-dashboard
       DETECT_PROJECT_VERSION_NAME: ci-container-${{ github.head_ref || github.ref_name }}
@@ -34,19 +33,32 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Check the Black Duck SCA server answers
+        id: preflight
+        run: bash .github/scripts/sca-preflight.sh
+        env:
+          BLACKDUCKSCA_URL: ${{ secrets.BLACKDUCKSCA_URL }}
+
       - name: Build image
+        if: steps.preflight.outputs.reachable == 'true'
         run: docker build -t nasa-dashboard:${{ github.sha }} .
 
       - name: Save image as a tarball
+        if: steps.preflight.outputs.reachable == 'true'
         run: docker save nasa-dashboard:${{ github.sha }} -o "$RUNNER_TEMP/nasa-dashboard.tar"
 
       - name: Set up JDK
+        if: steps.preflight.outputs.reachable == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Black Duck SCA container scan
+        id: scan
+        if: steps.preflight.outputs.reachable == 'true'
+        # Non-blocking until the licence is confirmed: report a failure, don't fail the job
+        continue-on-error: true
         uses: blackduck-inc/black-duck-security-scan@v2.12.0
         with:
           blackducksca_url: ${{ secrets.BLACKDUCKSCA_URL }}
@@ -57,3 +69,10 @@ jobs:
           mark_build_status: success
           include_diagnostics: ${{ inputs.include_diagnostics || false }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Report a failed container scan
+        if: steps.scan.outcome == 'failure'
+        run: |
+          echo "::warning title=container scan::The container scan failed but is non-blocking. Check the scan step log; a licence missing on the server is the likely cause."
+          echo "### container scan failed (non-blocking)" >> "$GITHUB_STEP_SUMMARY"
+          echo "See the scan step log. Likely cause: the feature isn't licensed on the Black Duck SCA server (docs/NAMING.md)." >> "$GITHUB_STEP_SUMMARY"
