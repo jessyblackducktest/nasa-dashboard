@@ -2,7 +2,8 @@
 # are filled in by the session named next to them (see docs/PLAN.md section 5).
 # Nothing here prints secret values: health checks report only set/unset.
 
-PYTHON ?= python3
+# Use the project venv from `make setup` when it exists.
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 PORT   ?= 5000
 
 # Secret names the demo expects (see docs/NAMING.md). Values come from env or Keeper.
@@ -10,7 +11,7 @@ REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-8 demo-9 cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health setup test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-8 demo-9 cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -30,6 +31,14 @@ health: ## Local checks: tools, app compiles, required env names set (values nev
 	@for v in $(OPTIONAL_ENV); do \
 	  if [ -n "$$(printenv $$v)" ]; then echo "  set     $$v"; else echo "  unset   $$v (optional)"; fi; done
 	@echo "health: local checks done (remote instance checks: TODO Session 7)"
+
+setup: ## Create .venv (Python 3.9, as CI) with the app's pinned deps and pytest; needs uv
+	@command -v uv >/dev/null || { echo "setup needs uv (brew install uv)"; exit 1; }
+	uv venv -q --python 3.9 .venv
+	@# cryptography, lxml and gunicorn are skipped: the app and tests don't import them,
+	@# and their old pins need OpenSSL/libxml2 headers to build on macOS.
+	grep -vE '^(cryptography|lxml|gunicorn)==' requirements.txt | uv pip install -q --python .venv/bin/python -r - pytest
+	@echo "setup: .venv ready; run make test"
 
 test: ## Run unit tests (mocked, no network). Override the interpreter with PYTHON=path/to/python
 	@$(PYTHON) -c "import flask, pytest" 2>/dev/null || { echo "$(PYTHON) lacks flask/pytest: pip install -r requirements.txt pytest, or run make test PYTHON=<venv python>"; exit 1; }
