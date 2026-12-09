@@ -13,14 +13,16 @@ start="$(git branch --show-current)"
 say "Stage 1: commit and scan on $branch"
 confirm "create and push branch $branch with one commit, then run polaris.yml and blackduck-sca.yml on it" || exit 0
 
+trap 'git switch -q "$start" 2>/dev/null || true' EXIT
 git fetch -q origin "$DEMO_BASE"
 git switch -q -c "$branch" "origin/$DEMO_BASE"
 mkdir -p scenarios/runs
 echo "Stage 1 demo commit $(date -u +%FT%TZ)" > scenarios/runs/stage-1.txt
-git add scenarios/runs/stage-1.txt
+git add -f scenarios/runs/stage-1.txt   # runs/ is ignored on purpose; only demo branches carry it
 git commit -q -m "demo: stage 1 commit and scan" 
 git push -q -u origin "$branch"
 git switch -q "$start"
+trap - EXIT
 
 gh workflow run polaris.yml --repo "$REPO" --ref "$branch"
 gh workflow run blackduck-sca.yml --repo "$REPO" --ref "$branch"

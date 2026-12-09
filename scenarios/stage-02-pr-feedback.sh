@@ -16,6 +16,7 @@ dest="src/vulnerable/demo_pr_path_traversal.py"
 say "Stage 2: PR feedback on $branch"
 confirm "create branch $branch adding $dest, push it and open a PR to main labelled demo" || exit 0
 
+trap 'git switch -q "$start" 2>/dev/null || true' EXIT
 git fetch -q origin "$DEMO_BASE"
 git switch -q -c "$branch" "origin/$DEMO_BASE"
 cp "$src" "$dest"
@@ -23,6 +24,7 @@ git add "$dest"
 git commit -q -m "feat: add thumbnail file lookup (demo stage 2)"
 git push -q -u origin "$branch"
 git switch -q "$start"
+trap - EXIT
 
 gh label create demo --repo "$REPO" --color BFD4F2 --description "Opened by a demo scenario script; closed by make reset" >/dev/null 2>&1 || true
 url="$(gh pr create --repo "$REPO" --base main --head "$branch" --label demo \
