@@ -25,7 +25,7 @@ Policies in this repo are evaluated in CI with `mark_build_status: success`, so 
 - No CWE Top 25 weakness may ship at Critical or High severity without an exception.
 
 ## Exceptions
-An exception (risk acceptance) needs: the finding, the business reason, compensating controls, an approver from AppSec, and an expiry of no more than 90 days. Exceptions are recorded in the scanning tool and linked to a tracking ticket. Example: `test-data/exception-example.md`, ticket `test-data/jira-ticket-example.md`.
+An exception (risk acceptance) needs: the finding, the business reason, compensating controls, an approver from AppSec, and an expiry of no more than 90 days. Exceptions are recorded in the scanning tool and linked to a tracking ticket. Examples: exception `test-data/exception-example.md`; auto-created ticket `test-data/jira-ticket-example.md`.
 
 ## Ownership
 - Application owner: NASA Dashboard team (demo persona).

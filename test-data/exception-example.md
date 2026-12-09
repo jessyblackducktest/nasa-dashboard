@@ -7,7 +7,7 @@
 | Exception ID | EXC-0001 |
 | Application / project | NASA Dashboard / `nasa-dashboard` |
 | Version | 1.2.3 (production) |
-| Finding | `urllib3` 1.26.5, open High vulnerability (ID from the Polaris finding) |
+| Finding | `requests` 2.25.1, open High vulnerability (ID from the Polaris finding) |
 | Policy | No Critical Vulnerabilities; Highs must be triaged before release (`docs/security-policy.md`) |
 | Requested by | Dashboard team lead (demo persona) |
 | Approver | AppSec manager (demo persona) |
@@ -19,7 +19,7 @@
 The upgrade lands with release 2.0.0. Upgrading the production line separately would force an unplanned full regression of the 1.2.x line.
 
 ## Compensating controls
-- The app only makes outbound requests to fixed NASA and Open Notify hosts; no user-controlled URLs reach `urllib3`.
+- The app only makes outbound requests to fixed NASA and Open Notify hosts; no user-controlled URLs reach `requests`.
 - Egress from the pod is limited to those hosts.
 - The finding is re-reviewed when the exception expires.
 
