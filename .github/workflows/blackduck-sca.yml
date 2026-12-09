@@ -35,6 +35,10 @@ jobs:
       # No lockfile or venv for requirements.txt, so take the best result available.
       # NONE is valid; LOW is not (docs/NAMING.md).
       DETECT_ACCURACY_REQUIRED: NONE
+      # Skip the Git detector so this project doesn't claim the GitHub repo:
+      # Black Duck allows one project per SCM repository, and nasa-dashboard
+      # holds it (HTTP 412 "SCM repository must be unique", 2026-12-09).
+      DETECT_EXCLUDED_DETECTOR_TYPES: GIT
 
     steps:
       - name: Checkout code
