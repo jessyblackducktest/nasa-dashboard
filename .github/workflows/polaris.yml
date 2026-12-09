@@ -74,6 +74,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Check token names follow docs/NAMING.md
+        run: bash .github/scripts/check-token-names.sh
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
