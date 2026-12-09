@@ -2,7 +2,9 @@
 
 The numbered scenario spine for the SE demo environment. Every scenario uses the same template: goal, tool, steps, expected result, reset, known issues. Scripts live in `scenarios/` and are run with `make` targets once they exist.
 
-Status: Session 0 (2026-12-04). **Jessy approved this stage list as the starting spine on Dec 4.** It merges the OneNote scenario spine (PLAN 2c) with the stage outline in PLAN section 5. Session 3 fills in the steps and scripts.
+Status: Session 3 (2026-12-09). **Jessy approved this stage list as the starting spine on Dec 4.** It merges the OneNote scenario spine (PLAN 2c) with the stage outline in PLAN section 5. Stages 1, 2, 4, 6, 8 and 9 have scripts (`make demo-N`) and resets; the rest have full entries that name the session that builds them.
+
+**How to run a stage:** `make demo-N`. Anything that writes to GitHub or a Black Duck instance is listed first and asks before it acts: add `ARGS=--dry-run` to only list, `ARGS=--yes` to skip the prompt. `make reset` undoes every scripted stage. Scripts only create or delete branches named `demo/stage-*` and only change the three Stage 6 demo versions on sca377.
 
 Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform. The AI layer (Code Sight, Signal, MCP) runs across phases.
 
@@ -10,15 +12,15 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 
 | # | Stage | Phase | Tools | Status |
 |---|---|---|---|---|
-| 1 | Commit and scan: Polaris SAST + SCA from GitHub Actions | 1 | Polaris, Bridge CLI | Live in CI |
-| 2 | PR feedback: PR comments and Fix PRs | 1 | Polaris | Exercised in Aug (history) |
+| 1 | Commit and scan: Polaris SAST + SCA from GitHub Actions | 1 | Polaris, Black Duck SCA | Scripted: `make demo-1`, `make reset-1` |
+| 2 | PR feedback: PR comments and Fix PRs | 1 | Polaris | Scripted: `make demo-2`, `make reset-2` |
 | 3 | Triage and policy: SRM policy blocks on Critical, then the remediation path | 1 | Polaris, SRM | Not built |
-| 4 | Exception and Jira ticket | 1 | Polaris, Jira (`blackduck-polaris.atlassian.net`) | Integration exists; no script yet; fixtures in `test-data/` and `docs/security-policy.md` |
+| 4 | Exception and Jira ticket | 1 | Polaris, Jira (`blackduck-polaris.atlassian.net`) | Guided: `make demo-4` (read-only) |
 | 5 | Signal agentic fix with test verification | AI | Signal, Code Sight, `unit-tests` job | Unblocked: `tests/` has 16 mocked tests that pass before and after a fix |
-| 6 | SBOM / VEX before and after; SBOM blast radius (Use Case 3) | 1 | Black Duck SCA + MCP | Runbook in repo (`docs/usecase3-demo-runbook.md`) |
+| 6 | SBOM / VEX before and after; SBOM blast radius (Use Case 3) | 1 | Black Duck SCA + MCP | Scripted: `make demo-6`, `make seed-6`, `make reset-6` |
 | 7 | Coverity SAST via Bridge CLI (SQL injection / hardcoded secret) | 1 | Coverity | Not built (Session 4) |
-| 8 | Container scan of the EOL base image | 1 | BDBA or Black Duck SCA container | Disabled (Polaris returns 400) |
-| 9 | IaC scan of the Helm chart | 1 | IaC scanner | Not wired |
+| 8 | Container scan of the EOL base image | 1 | Black Duck SCA container scan | Scripted: `make demo-8`; passing on sca377 since 2026-12-09 |
+| 9 | IaC scan of the Helm chart | 1 | Black Duck SCA IaC scan | Scripted: `make demo-9`; passing on sca377 since 2026-12-09 |
 | 10 | Shift left: Code Sight finds the same SCA issue in the IDE | AI | Code Sight | Config only; mind UD-16633 |
 | 11 | Seeker IAST confirms a static finding at runtime | 2 | Seeker, SRM | Needs hosted target |
 | 12 | fAST Dynamic API scan aggregated with static results | 2 | fAST Dynamic, SRM | Needs hosted target; `api/openapi.yml` is ready |
@@ -40,18 +42,135 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Known issues:
 ```
 
+## Stage 1: Commit and scan
+
+- Goal: show that one commit starts SAST and SCA from the developer's normal workflow, with results in Polaris and Black Duck SCA a few minutes later.
+- Tool / instance: Polaris (`polaris.blackduck.com`, app/project `jessy-nasa-dashboard`) via `polaris.yml`; Black Duck SCA (sca377) via `blackduck-sca.yml`.
+- Seed data: the app as it is on `main` (intentional flaws in `src/vulnerable/`, old pinned deps).
+- Steps: `make demo-1`. It creates `demo/stage-1-<time>` from `main`, commits one line to `scenarios/runs/stage-1.txt`, pushes, and starts both workflows on that branch with `workflow_dispatch`. It prints the run links.
+- Expected result: both runs green (policy findings don't block, by design). Polaris shows the branch `demo/stage-1-<time>` with SAST and SCA issues; sca377 shows project `nasa-dashboard`, version `ci-demo/stage-1-<time>`.
+- Reset (`make reset-1`): deletes the `demo/stage-1-*` branches on GitHub.
+- Known issues:
+  - The reset leaves the Polaris branch and the sca377 version behind; delete them in the UIs if they pile up. Scans started from the Polaris UI fail for this project (PLAN 2c), so always start from GitHub.
+  - Needs `polaris.yml` with `workflow_dispatch`, which reaches `main` with the Session 3 PR.
+
+## Stage 2: PR feedback
+
+- Goal: show a developer getting security feedback on their own PR: Polaris comments on the new flaw before merge.
+- Tool / instance: Polaris PR comments (`polaris_prComment_enabled: true` in `polaris.yml`); the other PR checks run too.
+- Seed data: `scenarios/stage-02/before-after/vulnerable.py.txt` (path traversal, CWE-22) and its fix `fixed.py.txt`. They are `.txt` on `main` so scanners don't report them there.
+- Steps: `make demo-2`. It creates `demo/stage-2-<time>`, copies the vulnerable file to `src/vulnerable/demo_pr_path_traversal.py`, pushes, and opens a PR to `main` with the `demo` label. Open the PR and wait for the Polaris comment. For the "after" half, show `fixed.py.txt` (or push it to the same branch).
+- Expected result: within about 5 minutes Polaris comments on the PR with the CWE-22 finding in the new file; checks stay green.
+- Reset (`make reset-2`): closes open PRs from `demo/stage-2-*` with a comment and deletes those branches.
+- Known issues:
+  - Polaris Fix PRs (the `BDPR-*` PRs from August) open against `main` on their own schedule and are not part of this script; close them by hand if they appear during a demo.
+  - Never merge a demo PR. If one is merged by mistake, revert the merge commit.
+
+## Stage 3: Triage and policy
+
+- Goal: show a release blocked by policy on a Critical finding, then the path to remediation.
+- Tool / instance: Polaris policy and SRM (`srm.demo.blackduck.com`).
+- Seed data: `docs/security-policy.md` (Critical blocks release), `test-data/policy-violation.md` (urllib3 1.26.5).
+- Steps: to be written in Session 4 with SRM.
+- Expected result: the policy view shows the violation; the release is marked blocked.
+- Reset: to be defined in Session 4.
+- Known issues: CI uses `mark_build_status: success` on purpose, so the gate is shown in Polaris/SRM, not as a red build.
+
+## Stage 4: Exception and Jira ticket
+
+- Goal: show the governance path: a finding that can't be fixed now gets a time-boxed exception and a tracking ticket.
+- Tool / instance: Polaris issue view and its Jira integration (`blackduck-polaris.atlassian.net`, project SCRUM, `docs/ENVIRONMENTS.md`).
+- Seed data: `docs/security-policy.md`, `test-data/policy-violation.md`, `test-data/exception-example.md` (EXC-0001), `test-data/jira-ticket-example.md`.
+- Steps: `make demo-4` checks the fixtures and prints the talk track; the clicks happen live in Polaris and Jira.
+- Expected result: the urllib3 issue in Polaris links to a Jira ticket shaped like the fixture; the exception record matches EXC-0001.
+- Reset: none for the script (it creates nothing). If you change an issue's triage status live, set it back in Polaris.
+- Known issues: the Jira site is shared; don't create tickets there outside a demo. The exact Polaris click path for the Jira link is not verified yet (Session 7 run-of-show).
+
+## Stage 5: Signal agentic fix with test verification
+
+- Goal: Signal proposes a fix for an intentional flaw and the `unit-tests` job proves behaviour didn't change.
+- Tool / instance: Signal via Bridge CLI `--stage signal`, Code Sight, the `unit-tests` job in `polaris.yml`.
+- Seed data: `src/vulnerable/` plus the 16 mocked tests in `tests/`.
+- Steps: to be written in Session 5 (needs the Signal LLM gateway key).
+- Expected result: a fix PR whose checks include passing unit tests.
+- Reset: close the fix PR and delete its branch (to be scripted with Session 5).
+- Known issues: keep the before/after pair; never merge the fix to `main`.
+
 ## Stage 6: SBOM blast radius (Use Case 3)
 
 - Goal: show an AppSec analyst finding every project version affected by one CVE, in plain language, through Claude and the Black Duck SCA MCP server.
 - Tool / instance: Black Duck SCA MCP on `sca377.poc.blackduck.com` (`docs/ENVIRONMENTS.md`).
 - Seed data: projects `nasa-dashboard` 1.2.3 and 2.0.0, and `mission-telemetry-utils` 2.1.4; CVE-2026-40175 (axios 0.21.0), backup CVE-2022-0235 (node-fetch 2.6.0).
-- Steps: `docs/usecase3-demo-runbook.md`, prompts 1 to 3.
+- Steps:
+  1. `make demo-6`: read-only preflight. Confirms the three versions exist on sca377 and still contain CVE-2026-40175, then prints the prompts.
+  2. Optional before recording: `make seed-6` sets the runbook's status spread (1.2.3 REMEDIATION_REQUIRED, 2.0.0 UNDER_INVESTIGATION, mission-telemetry-utils NOT_AFFECTED).
+  3. Run prompts 1 to 3 from `docs/usecase3-demo-runbook.md` in Claude with the Black Duck SCA MCP server.
 - Expected result: 3 affected versions; 5-component BOM for `mission-telemetry-utils`; SPDX export at `sbomb/SBOM_nasa-dashboard_1.2.3_SPDX23.spdx.json`.
-- Reset: not scripted yet. If the optional remediation statuses were set, set them back to New.
+- Reset (`make reset-6`): sets CVE-2026-40175 back to NEW on the three versions. Runs only if `BLACKDUCKSCA_URL` and `BLACKDUCKSCA_TOKEN` are set locally (`.env`).
 - Known issues:
   - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 13 Python deps (Pillow was removed; PyYAML came back in #28). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
   - Detect needs `detect.accuracy.required=NONE` (verified against Detect 12.2.0 docs on 2026-12-09; `LOW` is not a valid value). CI's SCA scans write `ci-*` versions, never 1.2.3 or 2.0.0.
   - sca377 is a POC instance with an end date. It was stopped by Instance Manager after its end date (seen 2026-12-09) and restarted by Jessy. If it is deleted, the pre-seeded projects go with it: keep its end date extended before demos.
+  - `make seed-6` and `make reset-6` use the REST remediation endpoint (`PUT` on the vulnerable-BOM entry's `_meta.href`, media type `bill-of-materials-6`). They were tested against a mock API only: the server's REST API guide (`/api-doc`) needs a sign-in. Run them with `ARGS=--dry-run` first on a real instance; if the PUT is refused, set the statuses in the UI or through the MCP `update_vulnerability_remediation` tool and record the error here.
+  - API note: v8 of `vulnerable-bom-components` (Black Duck SCA 2024.7+) drops `vulnerabilityName` for `vulnerabilityId` (release notes, API enhancements: https://docs.blackduck.com/r/blackduck/latest/black-duck-documentation/api-enhancements.html). The script requests v6 and matches either field.
+
+## Stage 7: Coverity SAST via Bridge CLI
+
+- Goal: show Coverity finding the SQL injection and the hardcoded secret.
+- Tool / instance: Coverity Connect (the sca377 host's Coverity or `coverity.demo.blackduck.com`, decided in Session 4).
+- Seed data: `src/vulnerable/sql_injection.py`, `src/secrets/hardcoded_secret.py`.
+- Steps / Expected result / Reset: Session 4.
+- Known issues: the Coverity stream must exist before a scan (PLAN 2c).
+
+## Stage 8: Container scan of the EOL base image
+
+- Goal: show the risk that comes with the base image, not just the app's own dependencies.
+- Tool / instance: Black Duck SCA container scanning on sca377 (`container-scan.yml`). Polaris rejects container scans (HTTP 400).
+- Seed data: `Dockerfile` on `python:3.9-slim-buster` (EOL).
+- Steps: `make demo-8` (or `make demo-8 REF=<branch>`). It runs `container-scan.yml` on the ref and prints the run link.
+- Expected result: in about 4 minutes, Detect SUCCESS; sca377 project `nasa-dashboard`, version `ci-container-<ref>`, with the base image's OS packages and their vulnerabilities.
+- Reset: none needed; a re-run overwrites the same version.
+- Known issues: needs Secure Container and Match as a Service on the instance (both work on sca377, 2026-12-09). The container scan must stay in its own Detect run.
+
+## Stage 9: IaC scan of the Helm chart
+
+- Goal: show infrastructure misconfigurations found next to code and dependency findings.
+- Tool / instance: Black Duck SCA IaC scanning on sca377 (`iac-scan.yml`).
+- Seed data: the intentionally misconfigured Helm chart in `k8s/`.
+- Steps: `make demo-9` (or `make demo-9 REF=<branch>`).
+- Expected result: in about a minute, Detect SUCCESS; sca377 project `nasa-dashboard`, version `ci-iac-<ref>`, with misconfiguration findings for `k8s/`.
+- Reset: none needed.
+- Known issues: the workflow only runs on its own for changes under `k8s/`; use `make demo-9` otherwise.
+
+## Stage 10: Shift left with Code Sight
+
+- Goal: the same SCA issue shown in the IDE before commit.
+- Tool / instance: Code Sight in VS Code, token `demo-env-codesight-token`.
+- Steps / Expected result / Reset: Session 5.
+- Known issues: UD-16633, the project selector resets; re-select the project before the demo.
+
+## Stage 11: Seeker IAST confirms a static finding at runtime
+
+- Goal / Steps: Session 6. Needs the app running on local k3d (`make cluster-up`, `make deploy`).
+- Tool / instance: Seeker (sca377 host or `seeker.demo.blackduck.com`), SRM.
+- Known issues: no container runtime on the presenter Mac yet (HANDOFF Session 2).
+
+## Stage 12: fAST Dynamic API scan
+
+- Goal / Steps: Session 6, using `api/openapi.yml` (kept in step with the routes by `tests/test_openapi.py`).
+- Known issues: SaaS fAST can't reach a local k3d app without a tunnel or the managed-cluster backup (PLAN decision on the hosted target).
+
+## Stage 13: Portfolio view in SRM
+
+- Goal / Steps: Session 7, once Stages 1, 7 and 11 feed SRM.
+
+## Stage 14: Compliance reporting
+
+- Goal / Steps: Session 7 (NIST, SOC 2, CWE Top 25 reports from SRM or Polaris).
+
+## Stage 15: Defensics
+
+- Placeholder: out of v1 (PLAN decision 3).
 
 ## Stage 16: Polaris Issue MCP (Claude queries Polaris findings)
 
