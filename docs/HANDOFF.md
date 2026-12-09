@@ -39,7 +39,7 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 ### New blocker
 - k3d needs a container runtime. None is installed (no Docker Desktop, Colima, OrbStack or Rancher Desktop), and neither are `k3d` and `kubectl`. Jessy should install one before Session 6; Docker Desktop also needs a licence check for company use.
 
-## Session 1: baseline fixes (2026-12-09, branch `session-1-baseline`): DONE pending PR review
+## Session 1: baseline fixes (2026-12-09, branch `session-1-baseline`, PR #32 merged): DONE
 
 ### Done
 - `.env.example`: `NASA_API_KEY=DEMO_KEY`, an empty `OPENAI_API_KEY` for the AI sample, and optional local-scan names from `docs/NAMING.md`. Placeholders only.
@@ -67,3 +67,40 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Decisions needed
 - None for Session 1.
+
+## Session 2: SCA, container and IaC scans in CI (2026-12-09, branch `session-2-ci-scans`, PR #33)
+
+### Done
+- Verified credential and setting names (`docs/NAMING.md`) against `black-duck-security-scan` v2.12.0 `action.yml` and the Detect 12.2.0 docs. Results:
+  - The `BLACKDUCK_URL` / `BLACKDUCK_API_TOKEN` vs `BLACKDUCKSCA_*` clash is resolved: the first pair are Detect's env vars, the second are the GitHub secrets the action reads.
+  - `detect.accuracy.required=NONE` is valid; `LOW` is not.
+  - Confirmed `CONTAINER_SCAN` + `detect.container.scan.file.path`, and `IAC_SCAN` + `detect.iac.scan.paths`.
+- New workflows, one per tool, all on `@v2.12.0`, all non-blocking on policy (`mark_build_status: success`), all with `workflow_dispatch` and an `include_diagnostics` switch:
+  - `blackduck-sca.yml`: Detect source scan, version `ci-<branch>`.
+  - `container-scan.yml`: docker build, `docker save`, Detect `CONTAINER_SCAN`, version `ci-container-<branch>`; `continue-on-error`.
+  - `iac-scan.yml`: Detect `IAC_SCAN` on `k8s/`, version `ci-iac-<branch>`; runs on `k8s/` changes; `continue-on-error`.
+- `polaris.yml`: removed the two disabled jobs.
+- `make scan-sca` / `scan-container` / `scan-iac` now trigger these workflows with `gh workflow run` (works once the workflows are on `main`).
+- Decisions (Jessy): CI scans go to the `nasa-dashboard` project with CI-only versions; target server is sca377 once it is back.
+
+### Ran
+- `actionlint` (installed via Homebrew, 1.7.12): clean.
+- `make -n scan-sca`: resolves the branch.
+
+### Not run / not verified
+- The scans themselves: sca377 was down during the session, so the SCA runs on PR #33 are expected to fail at connection. The Black Duck SCA MCP docs search failed for the same reason (SSL check), so docs came from docs.blackduck.com.
+- I can't see secret values, so I couldn't confirm `BLACKDUCKSCA_URL` points at sca377.
+- Not confirmed from the docs: the IaC licence and Helm support, and whether the server has Secure Container + Match as a Service for container scans.
+- `detect.project.version.name` was only partly confirmed (the docs page text was cut off); `detect.project.name` and `detect.python.path` are confirmed.
+
+### Next
+- Jessy: when sca377 is back, check `BLACKDUCKSCA_URL` (base URL only) and `BLACKDUCKSCA_TOKEN` point at it, then re-run the PR #33 checks. If Detect still fails to start, run "Black Duck SCA Scan" by hand with `include_diagnostics` on.
+- PR #32 merged 2026-12-09; this branch is rebased onto it.
+- Session 3: numbered scenario scripts and resets.
+
+### Blockers
+- sca377 down; it was also stopped after its end date by Instance Manager. Extend the end date or the instance (and the Use Case 3 data) may be deleted.
+- The Instance Manager page shows the CrowdStrike Falcon sensor on that host is not working; the page asks for an IT ticket. That is for Jessy and IT, not this repo.
+
+### Decisions needed
+- None blocking. Optional: use the Coverity and Seeker apps on the sca377 POC host (seen on the Instance Manager page) for Sessions 4 and 6 instead of the shared `*.demo` instances.

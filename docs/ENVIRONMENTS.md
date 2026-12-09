@@ -12,6 +12,7 @@ Status: skeleton from Session 0 (2026-12-04). Sources: `docs/PLAN.md` sections 2
 | Polaris (Assist demo) | `poc.polaris.blackduck.com` | Polaris Assist demos | Shared SE | Not yet |
 | Polaris (C.Dev) | C.Dev (URL in Keeper/Confluence) | Release-asset demos; Signal scan not visible there (PLAN 2b) | Shared | Not yet |
 | Black Duck SCA + MCP | `https://sca377.poc.blackduck.com` | Use Case 3 (SBOM blast radius); projects `nasa-dashboard` 1.2.3/2.0.0, `mission-telemetry-utils` 2.1.4 | POC instance | Local SCA MCP server is configured for it (2026-12-04); not health-checked |
+| Coverity, Seeker, Black Duck Alert on the sca377 POC host | Same POC host as sca377 (`sdc-sal-apps377`), per the Instance Manager page Jessy shared on 2026-12-09 | Candidates for Sessions 4 and 6 instead of the shared `*.demo` instances | Jessy | Read from a screenshot only; confirm URLs |
 | Black Duck SCA (demo) | `sca.demo.blackduck.com` | Candidate target for the CI Detect job (Session 2) | Shared SE demo | Not yet |
 | Coverity Connect | `coverity.demo.blackduck.com` | Session 4 | Shared SE demo | Not yet |
 | SRM | `srm.demo.blackduck.com` | Session 4, pane of glass | Shared SE demo | Not yet |
