@@ -118,3 +118,10 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - The CI preflight still skipped every scan. It now names the redirect host, which showed the cause: the `BLACKDUCKSCA_URL` secret (last set 2026-07-24) points at **sca273.poc.blackduck.com**, an older instance that redirects to www.blackducksoftware.com. `BLACKDUCKSCA_TOKEN` is from the same date, so it is almost certainly a sca273 token too.
 - Fix (Jessy; credential change): create an API token on sca377 (name `demo-env-sca-api-token`), then set `BLACKDUCKSCA_URL` to `https://sca377.poc.blackduck.com` and `BLACKDUCKSCA_TOKEN` to the new token. Then re-run the PR #33 checks.
 - Note: Instance Manager shows no for04 backup clone of the sca377 host since it was down on Saturday 2026-12-05.
+
+### Session 2 follow-up: first real scans on sca377 (2026-12-09)
+- Secrets now point at sca377 (`BLACKDUCKSCA_URL` set 21:01 UTC, `BLACKDUCKSCA_TOKEN` = `demo-env-sca-api-token` set 21:02 UTC). Server reports 2026.7.0; Detect 12.2.0.
+- **Container scan: SUCCESS.** Code location `nasa-dashboard.tar/nasa-dashboard/ci-container-session-2-ci-scans container`, 168 MB, completed. Confirms Secure Container and MaaS work on sca377.
+- **IaC scan: SUCCESS.** Code location `k8s/nasa-dashboard/ci-iac-session-2-ci-scans iac`, completed.
+- **Source (package manager) scan: FAILURE, server side, twice.** `POST /api/intelligent-persistence-scans` returns 500, then the BDIO upload gets 409; Detect exits 11 (`FAILURE_BLACKDUCK_FEATURE_ERROR`). The code location `nasa-dashboard/ci-session-2-ci-scans bdio` exists with status ERROR and no project version mapped; each attempt is a PACKAGE_MANAGER scan that fails on the server within ~2 s. The same project's bdio scans completed on this server in Sep 2026, so the client config is not the suspect.
+- Next (Jessy, needs server admin): on sca377 check Admin > System Information / Jobs for failed scan or bom-engine jobs since the 2026-12-09 restart, and restart the Black Duck containers if any service is unhealthy. Then delete the ERROR code location above and re-run the Black Duck SCA Scan check on PR #33.
