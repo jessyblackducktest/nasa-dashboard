@@ -1,0 +1,74 @@
+name: Black Duck SCA Scan
+
+# Source (dependency) scan with Detect via the Black Duck Security Scan action.
+# Names verified in docs/NAMING.md (action v2.12.0, Detect 12.2.0, 2026-12-09).
+# Writes CI-only versions (ci-<branch>) into the nasa-dashboard project so the
+# pre-seeded Use Case 3 versions (1.2.3, 2.0.0) are never touched.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      include_diagnostics:
+        description: "Attach Bridge/Detect diagnostics to the run (for debugging Detect start-up)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  blackduck-sca-scan:
+    # ubuntu-latest is Ubuntu 26.04 (no Python 3.9 build); pin 24.04
+    runs-on: ubuntu-24.04
+    env:
+      DETECT_PROJECT_NAME: nasa-dashboard
+      DETECT_PROJECT_VERSION_NAME: ci-${{ github.head_ref || github.ref_name }}
+      # No lockfile or venv for requirements.txt, so take the best result available.
+      # NONE is valid; LOW is not (docs/NAMING.md).
+      DETECT_ACCURACY_REQUIRED: NONE
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxml2-dev libxslt1-dev
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Point Detect at this Python
+        run: echo "DETECT_PYTHON_PATH=$(which python)" >> "$GITHUB_ENV"
+
+      # Detect 12 deprecates Java versions earlier than 17
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Black Duck SCA scan
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          blackducksca_url: ${{ secrets.BLACKDUCKSCA_URL }}
+          blackducksca_token: ${{ secrets.BLACKDUCKSCA_TOKEN }}
+          blackducksca_scan_full: true
+          # Reach package/ (npm) as well as the root requirements.txt
+          detect_search_depth: 10
+          # Repo is intentionally vulnerable: report policy violations, don't fail on them
+          mark_build_status: success
+          include_diagnostics: ${{ inputs.include_diagnostics || false }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
