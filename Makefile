@@ -10,7 +10,7 @@ REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health test run lint-workflows reset cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health test check-names run lint-workflows reset cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -34,6 +34,9 @@ health: ## Local checks: tools, app compiles, required env names set (values nev
 test: ## Run unit tests (mocked, no network). Override the interpreter with PYTHON=path/to/python
 	@$(PYTHON) -c "import flask, pytest" 2>/dev/null || { echo "$(PYTHON) lacks flask/pytest: pip install -r requirements.txt pytest, or run make test PYTHON=<venv python>"; exit 1; }
 	$(PYTHON) -m pytest -q tests
+
+check-names: ## Check demo-env-* token names follow docs/NAMING.md
+	@bash .github/scripts/check-token-names.sh
 
 run: ## Run the app locally on PORT (default 5000)
 	FLASK_APP=app.py $(PYTHON) -m flask run --port $(PORT)

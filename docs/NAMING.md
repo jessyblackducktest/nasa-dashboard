@@ -6,6 +6,20 @@ Names only. Never write values here.
 
 Status: Session 2 (2026-12-09). Rows with a date in the Verified column were checked against the sources below; `?` means not yet known.
 
+## Token naming convention
+
+Every token, API key or passphrase created in a tool's UI for this demo environment is named:
+
+```
+demo-env-<tool>-<type>
+```
+
+- `<tool>`: one of `polaris`, `sca`, `coverity`, `srm`, `codesight`, `seeker`, `bdba`, `signal`, `alert`. Use `sca` for Black Duck SCA (not `blackduck` or `blackducksca`).
+- `<type>`: the tool's own word for the credential: `access-token` (Polaris), `api-token` (SCA, Seeker, BDBA), `api-key` (SRM, Signal), `passphrase` (Coverity), `token` (Code Sight).
+- Lower case, hyphens only, no dates, owners or hostnames. One token per tool per consumer set; when rotating, create the new one with the same name, then delete the old one (`docs/RUNBOOK.md`).
+- Register the name in the table below **before** creating it. `make check-names` fails if the repo mentions a `demo-env-*` name that is not in the table, and CI runs it with the unit tests.
+- GitHub secrets never follow this pattern: they keep the names the action expects (`POLARIS_ACCESS_TOKEN`, `BLACKDUCKSCA_TOKEN`, ...).
+
 | Credential | Tool UI token name | GitHub secret | Action input (`black-duck-security-scan`) | Detect property / env var | Bridge CLI env var | MCP / IDE | Verified |
 |---|---|---|---|---|---|---|---|
 | Polaris URL | n/a | `POLARIS_SERVER_URL` (exists, last updated 2026-05-20) | `polaris_server_url` | n/a | `BRIDGE_POLARIS_SERVERURL` (unverified) | ? | Action input and secret: v2.12.0, 2026-12-09 |
