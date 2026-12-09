@@ -112,3 +112,9 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - **Polaris:** a one-off server error ("createTest response failed with: ClientServiceException:Failed to fetch ILM stream"). The same job passed on main and on this branch minutes before; re-ran it.
 - Not fixed: Detect's self-updater logs "FileNotFoundException: /home/runner/tmp (Is a directory)" and carries on with the bundled Detect. Harmless.
 - When sca377 is back, the preflight passes and the scans run for real. That's the first true test of the container and IaC licences.
+
+### Session 2 follow-up: sca377 back up, scans still skipped (2026-12-09)
+- sca377 is running again (Instance Manager end date now 2026-12-31) and answers `/api/current-version` with Black Duck JSON over https.
+- The CI preflight still skipped every scan. It now names the redirect host, which showed the cause: the `BLACKDUCKSCA_URL` secret (last set 2026-07-24) points at **sca273.poc.blackduck.com**, an older instance that redirects to www.blackducksoftware.com. `BLACKDUCKSCA_TOKEN` is from the same date, so it is almost certainly a sca273 token too.
+- Fix (Jessy; credential change): create an API token on sca377 (name `demo-env-blackducksca-api-token`), then set `BLACKDUCKSCA_URL` to `https://sca377.poc.blackduck.com` and `BLACKDUCKSCA_TOKEN` to the new token. Then re-run the PR #33 checks.
+- Note: Instance Manager shows no for04 backup clone of the sca377 host since it was down on Saturday 2026-12-05.
