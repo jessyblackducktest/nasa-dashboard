@@ -41,18 +41,25 @@ python app.py
 
 Open [http://localhost:5000](http://localhost:5000)
 
+**6. Test**
+```bash
+pip install pytest
+make test        # or: python -m pytest -q tests
+```
+Tests mock the NASA and Open Notify APIs, so they need no key or network.
+
 ---
 
 ## For Black Duck Code Sight Testing
 
 This project is intentionally structured to exercise SAST, SCA, Container, IaC, and API scanning:
 
-- **SCA targets**: `requirements.txt` uses older pinned versions of Flask, Werkzeug, urllib3, Jinja2, certifi, PyYAML, Pillow, cryptography, gunicorn, and lxml — these should surface known CVEs, most with fixes available. `package/package.json` similarly pins vulnerable versions of lodash, axios, minimist, and node-fetch.
+- **SCA targets**: `requirements.txt` uses older pinned versions of Flask, Werkzeug, urllib3, Jinja2, certifi, PyYAML, cryptography, gunicorn, and lxml — these should surface known CVEs, most with fixes available. `package/package.json` similarly pins vulnerable versions of lodash, axios, minimist, and node-fetch.
 - **SAST surface**: HTTP calls with user-supplied query params passed to external APIs, no input sanitization; see `src/vulnerable/` for standalone SQL injection, command injection, insecure deserialization, path traversal, weak crypto, and XXE examples
 - **Container target**: `Dockerfile` builds on `python:3.9-slim-buster` (EOL Debian Buster base) and pins an old `linux-libc-dev` build alongside the vulnerable `requirements.txt` — good for exercising image/container scanning against OS-layer, kernel-layer, and language-layer CVEs. Build with `docker build -t nasa-dashboard .`
 - **IaC target**: `k8s/` is a Helm chart (Black Duck Detect's Kubernetes detector keys off `Chart.yaml`; plain manifests without one aren't picked up) with intentional misconfigurations — `hostNetwork`, a `hostPath` mount of `/`, a `privileged` container running as root with `SYS_ADMIN`, a hardcoded API key, `automountServiceAccountToken: true`, and a mutable `:latest` image tag. `helm template nasa-dashboard k8s/ | trivy config -` turns up 24 findings (6 HIGH) out of the box.
-- **API target**: `api/openapi.yml` describes the Flask API surface for API scanning
-- **Dependencies to watch**: `requests==2.25.1`, `urllib3==1.26.5`, `PyYAML==5.3.1`, `Pillow==8.1.0`, `cryptography==3.3.1`, `gunicorn==20.0.4`, `lxml==4.6.2`
+- **API target**: `api/openapi.yml` (OpenAPI 3.0.3) documents every route with parameters, schemas and responses for API and dynamic scanning; `tests/test_openapi.py` keeps it in step with `app.py`
+- **Dependencies to watch**: `requests==2.25.1`, `urllib3==1.26.5`, `PyYAML==5.3.1`, `cryptography==3.3.1`, `gunicorn==20.0.4`, `lxml==4.6.2`
 
 ---
 
