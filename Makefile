@@ -10,10 +10,10 @@ REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health test check-names run lint-workflows reset cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-8 demo-9 cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 health: ## Local checks: tools, app compiles, required env names set (values never printed)
 	@echo "== tools"
@@ -44,8 +44,43 @@ run: ## Run the app locally on PORT (default 5000)
 lint-workflows: ## Lint GitHub workflows with actionlint, if installed
 	@if command -v actionlint >/dev/null 2>&1; then actionlint; else echo "actionlint not installed (brew install actionlint)"; exit 1; fi
 
-reset: ## Reset demo state (TODO Session 3/7)
-	@echo "reset: not implemented yet (Session 3 per-stage resets, Session 7 make reset)"
+# Scenario stages (docs/SCENARIOS.md). Writes are listed and confirmed first;
+# pass ARGS=--dry-run to only list, ARGS=--yes to skip the prompt.
+demo-1: ## Stage 1: demo branch + commit, run Polaris and SCA on it
+	@bash scenarios/stage-01-commit-and-scan.sh $(ARGS)
+
+demo-2: ## Stage 2: open a demo PR with one new intentional flaw (Polaris PR comment)
+	@bash scenarios/stage-02-pr-feedback.sh $(ARGS)
+
+demo-4: ## Stage 4: exception and Jira talk track (read-only)
+	@bash scenarios/stage-04-exception-jira.sh
+
+demo-6: ## Stage 6: check sca377 is ready for the SBOM blast-radius demo (read-only)
+	@bash scenarios/stage-06-sbom-blast-radius.sh
+
+seed-6: ## Stage 6: set the runbook's remediation-status spread on sca377
+	@bash scenarios/stage-06-seed.sh $(ARGS)
+
+demo-8: ## Stage 8: container scan of the EOL base image (REF=main)
+	@bash scenarios/stage-08-container.sh $(or $(REF),main) $(ARGS)
+
+demo-9: ## Stage 9: IaC scan of the Helm chart (REF=main)
+	@bash scenarios/stage-09-iac.sh $(or $(REF),main) $(ARGS)
+
+reset-1: ## Reset Stage 1: delete demo/stage-1-* branches
+	@bash scenarios/reset-github.sh stage-1 $(ARGS)
+
+reset-2: ## Reset Stage 2: close demo PRs and delete demo/stage-2-* branches
+	@bash scenarios/reset-github.sh stage-2 $(ARGS)
+
+reset-6: ## Reset Stage 6: CVE-2026-40175 back to NEW on the three demo versions
+	@bash scenarios/stage-06-reset.sh $(ARGS)
+
+reset: ## Reset all scripted stages (GitHub demo/* state, then Stage 6 on sca377)
+	@bash scenarios/reset-github.sh all $(ARGS)
+	@if [ -n "$$BLACKDUCKSCA_TOKEN" ] || grep -qE '^BLACKDUCKSCA_TOKEN=.+' .env 2>/dev/null; then \
+	  bash scenarios/stage-06-reset.sh $(ARGS); \
+	else echo "reset: skipped Stage 6 (BLACKDUCKSCA_URL/BLACKDUCKSCA_TOKEN not set)"; fi
 
 cluster-up: ## Create the local k3d demo cluster (TODO Session 6; needs a container runtime)
 	@echo "cluster-up: not implemented yet (Session 6). Primary target is local k3d; managed cloud is a disabled backup (docs/ENVIRONMENTS.md)."
@@ -56,8 +91,8 @@ deploy: ## Build the image and helm install k8s/ into the current kube context (
 cluster-down: ## Delete the local k3d demo cluster (TODO Session 6)
 	@echo "cluster-down: not implemented yet (Session 6)"
 
-scan-polaris: ## Polaris SAST+SCA runs from GitHub Actions on push (TODO: workflow_dispatch)
-	@echo "Polaris scans run from .github/workflows/polaris.yml on push. UI-triggered scans fail for this project (PLAN 2c)."
+scan-polaris: ## Run the Polaris workflow on this branch (UI-triggered scans fail for this project, PLAN 2c)
+	gh workflow run polaris.yml --ref "$(shell git branch --show-current)"
 
 scan-sca: ## Run the Black Duck SCA workflow on this branch (needs gh; workflow must be on main)
 	gh workflow run blackduck-sca.yml --ref "$(shell git branch --show-current)"

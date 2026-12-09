@@ -12,12 +12,14 @@ STAGE6_BOM_ACCEPT="application/vnd.blackducksoftware.bill-of-materials-6+json"
 
 # stage6_vuln_items <version-href>: one JSON object per vulnerable-BOM entry for
 # the demo CVE or its BDSA (Black Duck lists either name, with the other related).
+# Media type v6 has vulnerabilityName; v8 (2024.7+) drops it for vulnerabilityId
+# (release notes, "API enhancements"), so match on either.
 stage6_vuln_items() {
   sca_get "$1/vulnerable-bom-components?limit=1000" "$STAGE6_BOM_ACCEPT" \
     | jq -c --arg cve "$STAGE6_CVE" --arg bdsa "$STAGE6_BDSA" '
         .items[]? | select(
-          (.vulnerabilityWithRemediation.vulnerabilityName == $cve) or
-          (.vulnerabilityWithRemediation.vulnerabilityName == $bdsa) or
+          ((.vulnerabilityWithRemediation.vulnerabilityName // .vulnerabilityWithRemediation.vulnerabilityId // "") as $id
+            | $id == $cve or $id == $bdsa) or
           ((.vulnerabilityWithRemediation.relatedVulnerability // "") | endswith("/" + $cve)))'
 }
 

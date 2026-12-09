@@ -46,6 +46,7 @@ require_gh() {
 }
 
 require_clean_tree() {
+  $DRY_RUN && return 0
   [ -z "$(git -C "$REPO_ROOT" status --porcelain)" ] || die "Commit or stash your changes first; the script switches branches."
 }
 
