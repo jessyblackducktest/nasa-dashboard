@@ -45,6 +45,8 @@ sca377's licence allows **10 versions per project**. CI scans therefore go to th
 
 A newer scan of the same version replaces the older one, so `ci-branch` shows whichever non-main branch scanned last. Never name versions after branches.
 
+Black Duck lets only one project claim a given SCM repository. `nasa-dashboard` holds `https://github.com/jessyblackducktest/nasa-dashboard`, so `blackduck-sca.yml` sets `DETECT_EXCLUDED_DETECTOR_TYPES=GIT` (property `detect.excluded.detector.types`). Without it the source scan fails with HTTP 412 "SCM repository must be unique across all BlackDuck projects". Tested on sca377 2026-12-09: the scan passed with it.
+
 ## Scan settings used in CI (verified 2026-12-09)
 
 | Setting | Value | Source |
