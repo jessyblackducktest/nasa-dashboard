@@ -4,21 +4,42 @@ One row per credential, with its name in every consumer. Different Black Duck te
 
 Names only. Never write values here.
 
-Status: skeleton from Session 0 (2026-12-04). Every name below was copied from PLAN.md, RUNBOOK.md or `.github/workflows/polaris.yml` and is **unverified** unless a date appears in the Verified column.
+Status: Session 2 (2026-12-09). Rows with a date in the Verified column were checked against the sources below; `?` means not yet known.
 
-| Credential | Tool UI token name | GitHub secret / variable | Action input | Bridge CLI env var | Detect | MCP / IDE | Verified against (version, date) |
+| Credential | Tool UI token name | GitHub secret | Action input (`black-duck-security-scan`) | Detect property / env var | Bridge CLI env var | MCP / IDE | Verified |
 |---|---|---|---|---|---|---|---|
-| Polaris URL | n/a | `POLARIS_SERVER_URL` (secret, in use) | `polaris_server_url` | `BRIDGE_POLARIS_SERVERURL` | n/a | ? | In use in `polaris.yml`; not checked against docs |
-| Polaris token | `demo-env-polaris-access-token` | `POLARIS_ACCESS_TOKEN` (in use) | `polaris_access_token` | `BRIDGE_POLARIS_ACCESSTOKEN` | n/a | `~/.blackduck/mcp` config | In use; not checked against docs |
-| Black Duck SCA URL | n/a | `BLACKDUCKSCA_URL` (repo) vs `BLACKDUCK_URL` (chat, OneNote) | `blackducksca_url` | ? | `BLACKDUCK_URL` / `blackduck.url` | SCA MCP config | Conflict, resolve in Session 2 |
-| Black Duck SCA token | `demo-env-sca-api-token` | `BLACKDUCKSCA_TOKEN` (repo) vs `BLACKDUCK_API_TOKEN` (chat) | `blackducksca_token` | ? | `BLACKDUCK_API_TOKEN` / `blackduck.api.token` | SCA MCP config | Conflict, resolve in Session 2 |
-| Coverity passphrase | `demo-env-coverity-passphrase` | `COVERITY_PASSPHRASE` (proposed) | ? | ? | n/a | n/a | Not yet (Session 4) |
-| SRM API key | `demo-env-srm-api-key` | `SRM_API_KEY` (proposed) | ? | ? | n/a | n/a | Not yet (Session 4) |
+| Polaris URL | n/a | `POLARIS_SERVER_URL` (exists, last updated 2026-05-20) | `polaris_server_url` | n/a | `BRIDGE_POLARIS_SERVERURL` (unverified) | ? | Action input and secret: v2.12.0, 2026-12-09 |
+| Polaris token | `demo-env-polaris-access-token` | `POLARIS_ACCESS_TOKEN` (exists, last updated 2026-07-16) | `polaris_access_token` | n/a | `BRIDGE_POLARIS_ACCESSTOKEN` (unverified) | `~/.blackduck/mcp` config | Action input and secret: v2.12.0, 2026-12-09 |
+| Black Duck SCA URL | n/a | `BLACKDUCKSCA_URL` (exists, last updated 2026-07-24) | `blackducksca_url` | `blackduck.url` / `BLACKDUCK_URL` | ? | SCA MCP config | Action v2.12.0 and Detect docs, 2026-12-09 |
+| Black Duck SCA token | `demo-env-sca-api-token` | `BLACKDUCKSCA_TOKEN` (exists, last updated 2026-07-24) | `blackducksca_token` | `blackduck.api.token` / `BLACKDUCK_API_TOKEN` | ? | SCA MCP config | Action v2.12.0 and Detect docs, 2026-12-09 |
+| Coverity URL / user / passphrase | `demo-env-coverity-passphrase` | to add in Session 4 (`COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSPHRASE` proposed) | `coverity_url`, `coverity_user`, `coverity_passphrase` | n/a | ? | n/a | Action inputs: v2.12.0, 2026-12-09 |
+| SRM URL / API key | `demo-env-srm-api-key` | to add in Session 4 (`SRM_URL`, `SRM_API_KEY` proposed) | `srm_url`, `srm_apikey` | n/a | ? | n/a | Action inputs: v2.12.0, 2026-12-09 |
 | Code Sight token | `demo-env-codesight-token` | none | n/a | n/a | n/a | VS Code settings; `CODESIGHT_DESKTOP_TOKEN_SOURCE` | Not yet |
-| Signal LLM gateway key | (issued via Signal Trial Process) | ? | ? | `BRIDGE_SIGNAL_LLM_KEY` | n/a | `BLACKDUCK_MCP_GATEWAY_KEY` vs `BLACKDUCK_MCP_LLM_KEY` (Confluence pages disagree) | Conflict, resolve in Session 5 |
+| Signal LLM gateway key | (issued via Signal Trial Process) | ? | ? | n/a | `BRIDGE_SIGNAL_LLM_KEY` | `BLACKDUCK_MCP_GATEWAY_KEY` vs `BLACKDUCK_MCP_LLM_KEY` (Confluence pages disagree) | Conflict, resolve in Session 5 |
 
-`?` means not yet known. Action input names are the conventional `black-duck-security-scan` inputs and must be checked against the pinned `@v2` `action.yml` before use.
+**Resolved conflict (Black Duck SCA):** the names in the chat and OneNote (`BLACKDUCK_URL`, `BLACKDUCK_API_TOKEN`) are **Detect's** environment variables. The GitHub secrets stay `BLACKDUCKSCA_URL` / `BLACKDUCKSCA_TOKEN`, which feed the action inputs `blackducksca_url` / `blackducksca_token`; the action passes them on to Detect. Don't create GitHub secrets with the Detect names.
+
+## Scan settings used in CI (verified 2026-12-09)
+
+| Setting | Value | Source |
+|---|---|---|
+| Action version | `blackduck-inc/black-duck-security-scan@v2.12.0` (latest, 2026-11-04). `@v2` currently points to the same commit. | GitHub releases, tag `v2` = `v2.12.0` |
+| Detect accuracy | `detect.accuracy.required=NONE` (env `DETECT_ACCURACY_REQUIRED`). It takes a list of detector types and defaults to `ALL`; `NONE` gives "the best results available regardless of accuracy". `LOW` is **not** a valid value. | Detect docs, Detector search and accuracy |
+| Container scan | `detect.tools=CONTAINER_SCAN`, `detect.container.scan.file.path=<image .tar>`. The SCA server needs Black Duck SCA Secure Container and Match as a Service licensed and enabled, version 2023.10.0 or later, a unique project version, and the scan run on its own. | Detect docs, Container Scan |
+| Binary scan (BDBA via SCA) | `detect.tools=BINARY_SCAN` | Detect docs, Tools |
+| IaC scan | `detect.tools=IAC_SCAN`, `detect.iac.scan.paths=<paths>`. Licence requirement and supported formats (Helm, Kubernetes YAML) **not confirmed** from the docs. | Detect docs, Tools and IaC Scan |
+| Detect env var rule | Property name in upper case, `.` replaced by `_` (Linux) | Detect docs, Using environment variables |
+
+Sources (Detect "latest" = 12.2.0, read 2026-12-09):
+- https://github.com/blackduck-inc/black-duck-security-scan/blob/v2.12.0/action.yml
+- https://docs.blackduck.com/r/detect/latest/black-duck-detect/tools.html
+- https://docs.blackduck.com/r/detect/latest/black-duck-detect/container-scan.html
+- https://docs.blackduck.com/r/detect/latest/black-duck-detect/iac-scan.html
+- https://docs.blackduck.com/r/detect/latest/black-duck-detect/detector-search-and-accuracy.html
+- https://docs.blackduck.com/r/detect/latest/black-duck-detect/blackduck-server.html
+- https://docs.blackduck.com/r/detect/latest/black-duck-detect/using-environment-variables.html
 
 Rules:
 - A GitHub secret is never named after a tool token (for example, no secret called `quackin-time-demo`).
 - Legacy Polaris tokens (`quackin-time-demo`, `nasa-dash`, `jessy-codesight`) keep their names until rotated (see `docs/RUNBOOK.md`).
+- GitHub only shows when a secret was last updated. `docs/RUNBOOK.md` says `POLARIS_ACCESS_TOKEN` was updated on Dec 4, but GitHub shows 2026-07-16 for it. Polaris scans still pass, so the stored token works; check the rotation record.
