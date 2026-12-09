@@ -104,3 +104,11 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Decisions needed
 - None blocking. Optional: use the Coverity and Seeker apps on the sca377 POC host (seen on the Instance Manager page) for Sessions 4 and 6 instead of the shared `*.demo` instances.
+
+### Session 2 follow-up: CI failures on PR #33 (2026-12-09)
+- **Black Duck SCA, container, IaC (root cause: server down).** sca377 answers `/api/current-version` with HTTP 301 to blackducksoftware.com, an HTML page. Detect follows the redirect and fails at boot with "Expected a com.google.gson.JsonObject but was com.google.gson.JsonPrimitive". Not fixable in the repo. The same error probably explains the July "Detect boot failure".
+- **Fix:** `.github/scripts/sca-preflight.sh` runs before Detect in all three workflows. It skips the scan with a warning and job summary when the server isn't a Black Duck SCA API (redirect, HTML, no response or unset URL), and warns if `BLACKDUCKSCA_URL` has a path. A 200 with JSON, or a 401/403, counts as reachable. Tested locally against sca377 (skip) and stub servers (JSON, 401, HTML). It never prints the URL.
+- **Container and IaC:** `continue-on-error` moved from job to scan step (job-level still showed red checks); a follow-up step posts a warning when the scan fails.
+- **Polaris:** a one-off server error ("createTest response failed with: ClientServiceException:Failed to fetch ILM stream"). The same job passed on main and on this branch minutes before; re-ran it.
+- Not fixed: Detect's self-updater logs "FileNotFoundException: /home/runner/tmp (Is a directory)" and carries on with the bundled Detect. Harmless.
+- When sca377 is back, the preflight passes and the scans run for real. That's the first true test of the container and IaC licences.
