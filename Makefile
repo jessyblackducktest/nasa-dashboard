@@ -56,14 +56,14 @@ cluster-down: ## Delete the local k3d demo cluster (TODO Session 6)
 scan-polaris: ## Polaris SAST+SCA runs from GitHub Actions on push (TODO: workflow_dispatch)
 	@echo "Polaris scans run from .github/workflows/polaris.yml on push. UI-triggered scans fail for this project (PLAN 2c)."
 
-scan-sca: ## Black Duck SCA via Detect (TODO Session 2)
-	@echo "scan-sca: not implemented yet (Session 2)"
+scan-sca: ## Run the Black Duck SCA workflow on this branch (needs gh; workflow must be on main)
+	gh workflow run blackduck-sca.yml --ref "$(shell git branch --show-current)"
 
-scan-container: ## Container scan via BDBA / SCA (TODO Session 2)
-	@echo "scan-container: not implemented yet (Session 2)"
+scan-container: ## Run the container scan workflow on this branch
+	gh workflow run container-scan.yml --ref "$(shell git branch --show-current)"
 
-scan-iac: ## IaC scan of k8s/ Helm chart (TODO Session 2)
-	@echo "scan-iac: not implemented yet (Session 2)"
+scan-iac: ## Run the IaC scan workflow on this branch
+	gh workflow run iac-scan.yml --ref "$(shell git branch --show-current)"
 
 scan-coverity: ## Coverity via Bridge CLI (TODO Session 4)
 	@echo "scan-coverity: not implemented yet (Session 4)"
