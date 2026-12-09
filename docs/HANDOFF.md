@@ -157,3 +157,14 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Decisions needed
 - None.
+
+### Session 3 follow-up: live pass (2026-12-09)
+- **Ran live:** `demo-1` (from `DEMO_BASE=session-3-scenarios`), `demo-2` three times (PRs #35, #36, #37), `demo-9`, `reset`, `reset-1`, `reset-2`. All GitHub demo state is cleaned up.
+- **Fixed during the pass:** Stage 1 couldn't add its run file (I had gitignored `scenarios/runs/`); Stage 2 lost its template when switching to `main`; failures left the checkout on the demo branch (now an exit trap switches back); reset left local demo branches and exited early under `set -e`. Added `DEMO_BASE` to rehearse before a merge.
+- **Worked:** Stage 1 Polaris run green; Stage 9 IaC scan green; resets close PRs and delete remote and local `demo/stage-*` branches only.
+- **Failed, needs Jessy:**
+  1. **sca377 caps projects at 10 versions.** `nasa-dashboard` has 10 (`ci-main`, `ci-container-*`, `ci-iac-*`, `ci-session-*`, `claude/astrology-natal-chart`), so every new `ci-<branch>` version fails with HTTP 402. Affects Stage 1, every PR's SCA check, and new branches for Stages 8/9.
+  2. **Stage 6 seed data is gone from sca377:** `nasa-dashboard` 1.2.3 and 2.0.0 and the `mission-telemetry-utils` project no longer exist.
+  3. **Stage 2 gets no Polaris PR comment** (details in SCENARIOS Stage 2 known issues).
+- `make setup` now builds `.venv` on Python 3.9 (like CI) with the app's pins and pytest; `make test` uses it: 16 passed locally. It skips `cryptography`, `lxml` and `gunicorn`, which the app and tests don't import and whose old pins need OpenSSL/libxml2 headers on macOS.
+- Leftovers on sca377 from the pass: version `ci-container-demo/stage-2-20261209-220538` (made by a PR's container scan).

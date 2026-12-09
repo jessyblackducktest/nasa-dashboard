@@ -52,7 +52,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Reset (`make reset-1`): deletes the `demo/stage-1-*` branches on GitHub.
 - Known issues:
   - The reset leaves the Polaris branch and the sca377 version behind; delete them in the UIs if they pile up. Scans started from the Polaris UI fail for this project (PLAN 2c), so always start from GitHub.
-  - Needs `polaris.yml` with `workflow_dispatch`, which reaches `main` with the Session 3 PR.
+  - Needs `polaris.yml` with `workflow_dispatch`, which reaches `main` with the Session 3 PR. Before that merges, rehearse with `DEMO_BASE=session-3-scenarios make demo-1`.
+  - **sca377 licence: 10 versions per project.** Every new branch makes a new `ci-<branch>` version, so after 10 the SCA scan fails with HTTP 402 "'Number of versions per project' is beyond its licensed limit". Hit on the 2026-12-09 live pass. Decision pending on the version scheme (HANDOFF Session 3).
 
 ## Stage 2: PR feedback
 
@@ -65,6 +66,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Known issues:
   - Polaris Fix PRs (the `BDPR-*` PRs from August) open against `main` on their own schedule and are not part of this script; close them by hand if they appear during a demo.
   - Never merge a demo PR. If one is merged by mistake, revert the merge commit.
+  - **No Polaris PR comment yet (live pass 2026-12-09, PRs #35–#37).** The PR-comment step ran with `CRITICAL,HIGH,MEDIUM` but logged "Could not find sast issues for changes in the current branch", even after the flaw was changed to read its file name from `flask.request`. Next: check in the Polaris UI whether the PR branch's SAST test found CWE-22 in `src/vulnerable/demo_pr_path_traversal.py`. If it did, the problem is how Polaris matches "changes in the branch"; if not, pick a flaw Polaris already reports on `main` (for example the `pickle` or `yaml.load` patterns).
+  - The PR's Black Duck SCA check fails while the sca377 version cap is hit (Stage 1 known issues).
 
 ## Stage 3: Triage and policy
 
@@ -100,7 +103,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 
 - Goal: show an AppSec analyst finding every project version affected by one CVE, in plain language, through Claude and the Black Duck SCA MCP server.
 - Tool / instance: Black Duck SCA MCP on `sca377.poc.blackduck.com` (`docs/ENVIRONMENTS.md`).
-- Seed data: projects `nasa-dashboard` 1.2.3 and 2.0.0, and `mission-telemetry-utils` 2.1.4; CVE-2026-40175 (axios 0.21.0), backup CVE-2022-0235 (node-fetch 2.6.0).
+- Seed data (**missing on sca377 as of 2026-12-09, see Known issues**): projects `nasa-dashboard` 1.2.3 and 2.0.0, and `mission-telemetry-utils` 2.1.4; CVE-2026-40175 (axios 0.21.0), backup CVE-2022-0235 (node-fetch 2.6.0).
 - Steps:
   1. `make demo-6`: read-only preflight. Confirms the three versions exist on sca377 and still contain CVE-2026-40175, then prints the prompts.
   2. Optional before recording: `make seed-6` sets the runbook's status spread (1.2.3 REMEDIATION_REQUIRED, 2.0.0 UNDER_INVESTIGATION, mission-telemetry-utils NOT_AFFECTED).
@@ -111,6 +114,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
   - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 13 Python deps (Pillow was removed; PyYAML came back in #28). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
   - Detect needs `detect.accuracy.required=NONE` (verified against Detect 12.2.0 docs on 2026-12-09; `LOW` is not a valid value). CI's SCA scans write `ci-*` versions, never 1.2.3 or 2.0.0.
   - sca377 is a POC instance with an end date. It was stopped by Instance Manager after its end date (seen 2026-12-09) and restarted by Jessy. If it is deleted, the pre-seeded projects go with it: keep its end date extended before demos.
+  - **Seed data gone (2026-12-09):** sca377 no longer has `nasa-dashboard` 1.2.3 or 2.0.0, or the `mission-telemetry-utils` project (checked with the SCA MCP). The `nasa-dashboard` project ID still matches the runbook. CI only creates versions, so they were removed some other way. Stage 6 can't run until they're re-seeded (decision in HANDOFF Session 3).
   - `make seed-6` and `make reset-6` use the REST remediation endpoint (`PUT` on the vulnerable-BOM entry's `_meta.href`, media type `bill-of-materials-6`). They were tested against a mock API only: the server's REST API guide (`/api-doc`) needs a sign-in. Run them with `ARGS=--dry-run` first on a real instance; if the PUT is refused, set the statuses in the UI or through the MCP `update_vulnerability_remediation` tool and record the error here.
   - API note: v8 of `vulnerable-bom-components` (Black Duck SCA 2024.7+) drops `vulnerabilityName` for `vulnerabilityId` (release notes, API enhancements: https://docs.blackduck.com/r/blackduck/latest/black-duck-documentation/api-enhancements.html). The script requests v6 and matches either field.
 
