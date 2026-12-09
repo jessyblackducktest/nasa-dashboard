@@ -16,10 +16,11 @@ dest="src/vulnerable/demo_pr_path_traversal.py"
 say "Stage 2: PR feedback on $branch"
 confirm "create branch $branch adding $dest, push it and open a PR to main labelled demo" || exit 0
 
-trap 'git switch -q "$start" 2>/dev/null || true' EXIT
+tmp="$(mktemp)"; cp "$REPO_ROOT/$src" "$tmp"   # read the template before switching branches
+trap 'git switch -q "$start" 2>/dev/null || true; rm -f "$tmp"' EXIT
 git fetch -q origin "$DEMO_BASE"
 git switch -q -c "$branch" "origin/$DEMO_BASE"
-cp "$src" "$dest"
+cp "$tmp" "$dest"
 git add "$dest"
 git commit -q -m "feat: add thumbnail file lookup (demo stage 2)"
 git push -q -u origin "$branch"
