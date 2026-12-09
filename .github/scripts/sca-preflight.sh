@@ -25,9 +25,17 @@ case "$url" in
 esac
 
 body="$(mktemp)"
-result="$(curl -sS -m 20 -o "$body" -w '%{http_code} %{content_type}' "$url/api/current-version" 2>/dev/null || echo "000 none")"
-code="${result%% *}"
-ctype="${result#* }"
+result="$(curl -sS -m 20 -o "$body" -w '%{http_code}|%{content_type}|%{redirect_url}' "$url/api/current-version" 2>/dev/null || echo "000|none|")"
+code="${result%%|*}"
+rest="${result#*|}"
+ctype="${rest%%|*}"
+redirect="${rest#*|}"
+# Host names only: safe to print, and enough to tell a scheme upgrade
+# (http -> https on the same host) from a stopped instance (another site).
+host_of() { local h="${1#*://}"; h="${h%%/*}"; echo "${h%%:*}"; }
+url_host="$(host_of "$url")"
+redirect_host="$(host_of "$redirect")"
+case "$url" in http://*) warn "BLACKDUCKSCA_URL uses http://. Use https://." ;; esac
 rm -f "$body"
 
 case "$code" in
@@ -38,7 +46,13 @@ case "$code" in
     esac ;;
   401|403) reachable=true ;;  # the server is there; Detect will authenticate with the token
   000) reachable=false; reason="no response (DNS, network or TLS failure)" ;;
-  3*) reachable=false; reason="HTTP $code redirect: the server is likely down or the URL is wrong" ;;
+  3*)
+    reachable=false
+    if [ -n "$redirect_host" ] && [ "$redirect_host" = "$url_host" ]; then
+      reason="HTTP $code redirect to the same host (${redirect_host}): check the scheme (https) and that the URL is the base URL only"
+    else
+      reason="HTTP $code redirect from ${url_host} to ${redirect_host:-an unknown host}: the instance is likely stopped, or the network blocks this runner"
+    fi ;;
   *) reachable=false; reason="HTTP $code" ;;
 esac
 
