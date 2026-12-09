@@ -13,15 +13,15 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 | 1 | Commit and scan: Polaris SAST + SCA from GitHub Actions | 1 | Polaris, Bridge CLI | Live in CI |
 | 2 | PR feedback: PR comments and Fix PRs | 1 | Polaris | Exercised in Aug (history) |
 | 3 | Triage and policy: SRM policy blocks on Critical, then the remediation path | 1 | Polaris, SRM | Not built |
-| 4 | Exception and Jira ticket | 1 | Polaris, Jira (`blackduck-polaris.atlassian.net`) | Integration exists; no script; `test-data/` stubs empty |
-| 5 | Signal agentic fix with test verification | AI | Signal, Code Sight, `unit-tests` job | Blocked: no `tests/` (Session 1) |
+| 4 | Exception and Jira ticket | 1 | Polaris, Jira (`blackduck-polaris.atlassian.net`) | Integration exists; no script yet; fixtures in `test-data/` and `docs/security-policy.md` |
+| 5 | Signal agentic fix with test verification | AI | Signal, Code Sight, `unit-tests` job | Unblocked: `tests/` has 16 mocked tests that pass before and after a fix |
 | 6 | SBOM / VEX before and after; SBOM blast radius (Use Case 3) | 1 | Black Duck SCA + MCP | Runbook in repo (`docs/usecase3-demo-runbook.md`) |
 | 7 | Coverity SAST via Bridge CLI (SQL injection / hardcoded secret) | 1 | Coverity | Not built (Session 4) |
 | 8 | Container scan of the EOL base image | 1 | BDBA or Black Duck SCA container | Disabled (Polaris returns 400) |
 | 9 | IaC scan of the Helm chart | 1 | IaC scanner | Not wired |
 | 10 | Shift left: Code Sight finds the same SCA issue in the IDE | AI | Code Sight | Config only; mind UD-16633 |
 | 11 | Seeker IAST confirms a static finding at runtime | 2 | Seeker, SRM | Needs hosted target |
-| 12 | fAST Dynamic API scan aggregated with static results | 2 | fAST Dynamic, SRM | Needs hosted target and a real `openapi.yml` |
+| 12 | fAST Dynamic API scan aggregated with static results | 2 | fAST Dynamic, SRM | Needs hosted target; `api/openapi.yml` is ready |
 | 13 | Portfolio view: SRM executive dashboard across tools | 3 | SRM | Not built |
 | 14 | Compliance reporting (NIST, SOC 2, CWE Top 25) | 3 | SRM / Polaris | Not built |
 | 15 | Defensics protocol fuzzing into SRM | 3 | Defensics | Placeholder: out of v1 (PLAN decision 3) |
@@ -49,7 +49,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Expected result: 3 affected versions; 5-component BOM for `mission-telemetry-utils`; SPDX export at `sbomb/SBOM_nasa-dashboard_1.2.3_SPDX23.spdx.json`.
 - Reset: not scripted yet. If the optional remediation statuses were set, set them back to New.
 - Known issues:
-  - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 12 Python deps (Pillow and PyYAML were removed on main). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
+  - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 13 Python deps (Pillow was removed; PyYAML came back in #28). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
   - Detect needs `detect.accuracy.required=NONE` per the runbook; an older chat suggested `LOW`. Verify against current Detect docs before scripting the rescan.
 
 ## Stage 16: Polaris Issue MCP (Claude queries Polaris findings)
