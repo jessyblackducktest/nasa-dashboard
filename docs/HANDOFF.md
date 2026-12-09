@@ -39,7 +39,7 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 ### New blocker
 - k3d needs a container runtime. None is installed (no Docker Desktop, Colima, OrbStack or Rancher Desktop), and neither are `k3d` and `kubectl`. Jessy should install one before Session 6; Docker Desktop also needs a licence check for company use.
 
-## Session 1: baseline fixes (2026-12-09, branch `session-1-baseline`): DONE pending PR review
+## Session 1: baseline fixes (2026-12-09, branch `session-1-baseline`, PR #32 merged): DONE
 
 ### Done
 - `.env.example`: `NASA_API_KEY=DEMO_KEY`, an empty `OPENAI_API_KEY` for the AI sample, and optional local-scan names from `docs/NAMING.md`. Placeholders only.
@@ -67,3 +67,64 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Decisions needed
 - None for Session 1.
+
+## Session 2: SCA, container and IaC scans in CI (2026-12-09, branch `session-2-ci-scans`, PR #33)
+
+### Done
+- Verified credential and setting names (`docs/NAMING.md`) against `black-duck-security-scan` v2.12.0 `action.yml` and the Detect 12.2.0 docs. Results:
+  - The `BLACKDUCK_URL` / `BLACKDUCK_API_TOKEN` vs `BLACKDUCKSCA_*` clash is resolved: the first pair are Detect's env vars, the second are the GitHub secrets the action reads.
+  - `detect.accuracy.required=NONE` is valid; `LOW` is not.
+  - Confirmed `CONTAINER_SCAN` + `detect.container.scan.file.path`, and `IAC_SCAN` + `detect.iac.scan.paths`.
+- New workflows, one per tool, all on `@v2.12.0`, all non-blocking on policy (`mark_build_status: success`), all with `workflow_dispatch` and an `include_diagnostics` switch:
+  - `blackduck-sca.yml`: Detect source scan, version `ci-<branch>`.
+  - `container-scan.yml`: docker build, `docker save`, Detect `CONTAINER_SCAN`, version `ci-container-<branch>`; `continue-on-error`.
+  - `iac-scan.yml`: Detect `IAC_SCAN` on `k8s/`, version `ci-iac-<branch>`; runs on `k8s/` changes; `continue-on-error`.
+- `polaris.yml`: removed the two disabled jobs.
+- `make scan-sca` / `scan-container` / `scan-iac` now trigger these workflows with `gh workflow run` (works once the workflows are on `main`).
+- Decisions (Jessy): CI scans go to the `nasa-dashboard` project with CI-only versions; target server is sca377 once it is back.
+
+### Ran
+- `actionlint` (installed via Homebrew, 1.7.12): clean.
+- `make -n scan-sca`: resolves the branch.
+
+### Not run / not verified
+- The scans themselves: sca377 was down during the session, so the SCA runs on PR #33 are expected to fail at connection. The Black Duck SCA MCP docs search failed for the same reason (SSL check), so docs came from docs.blackduck.com.
+- I can't see secret values, so I couldn't confirm `BLACKDUCKSCA_URL` points at sca377.
+- Not confirmed from the docs: the IaC licence and Helm support, and whether the server has Secure Container + Match as a Service for container scans.
+- `detect.project.version.name` was only partly confirmed (the docs page text was cut off); `detect.project.name` and `detect.python.path` are confirmed.
+
+### Next
+- Jessy: when sca377 is back, check `BLACKDUCKSCA_URL` (base URL only) and `BLACKDUCKSCA_TOKEN` point at it, then re-run the PR #33 checks. If Detect still fails to start, run "Black Duck SCA Scan" by hand with `include_diagnostics` on.
+- PR #32 merged 2026-12-09; this branch is rebased onto it.
+- Session 3: numbered scenario scripts and resets.
+
+### Blockers
+- sca377 down; it was also stopped after its end date by Instance Manager. Extend the end date or the instance (and the Use Case 3 data) may be deleted.
+- The Instance Manager page shows the CrowdStrike Falcon sensor on that host is not working; the page asks for an IT ticket. That is for Jessy and IT, not this repo.
+
+### Decisions needed
+- None blocking. Optional: use the Coverity and Seeker apps on the sca377 POC host (seen on the Instance Manager page) for Sessions 4 and 6 instead of the shared `*.demo` instances.
+
+### Session 2 follow-up: CI failures on PR #33 (2026-12-09)
+- **Black Duck SCA, container, IaC (root cause: server down).** sca377 answers `/api/current-version` with HTTP 301 to blackducksoftware.com, an HTML page. Detect follows the redirect and fails at boot with "Expected a com.google.gson.JsonObject but was com.google.gson.JsonPrimitive". Not fixable in the repo. The same error probably explains the July "Detect boot failure".
+- **Fix:** `.github/scripts/sca-preflight.sh` runs before Detect in all three workflows. It skips the scan with a warning and job summary when the server isn't a Black Duck SCA API (redirect, HTML, no response or unset URL), and warns if `BLACKDUCKSCA_URL` has a path. A 200 with JSON, or a 401/403, counts as reachable. Tested locally against sca377 (skip) and stub servers (JSON, 401, HTML). It never prints the URL.
+- **Container and IaC:** `continue-on-error` moved from job to scan step (job-level still showed red checks); a follow-up step posts a warning when the scan fails.
+- **Polaris:** a one-off server error ("createTest response failed with: ClientServiceException:Failed to fetch ILM stream"). The same job passed on main and on this branch minutes before; re-ran it.
+- Not fixed: Detect's self-updater logs "FileNotFoundException: /home/runner/tmp (Is a directory)" and carries on with the bundled Detect. Harmless.
+- When sca377 is back, the preflight passes and the scans run for real. That's the first true test of the container and IaC licences.
+
+### Session 2 follow-up: sca377 back up, scans still skipped (2026-12-09)
+- sca377 is running again (Instance Manager end date now 2026-12-31) and answers `/api/current-version` with Black Duck JSON over https.
+- The CI preflight still skipped every scan. It now names the redirect host, which showed the cause: the `BLACKDUCKSCA_URL` secret (last set 2026-07-24) points at **sca273.poc.blackduck.com**, an older instance that redirects to www.blackducksoftware.com. `BLACKDUCKSCA_TOKEN` is from the same date, so it is almost certainly a sca273 token too.
+- Fix (Jessy; credential change): create an API token on sca377 (name `demo-env-sca-api-token`), then set `BLACKDUCKSCA_URL` to `https://sca377.poc.blackduck.com` and `BLACKDUCKSCA_TOKEN` to the new token. Then re-run the PR #33 checks.
+- Note: Instance Manager shows no for04 backup clone of the sca377 host since it was down on Saturday 2026-12-05.
+
+### Session 2 follow-up: first real scans on sca377 (2026-12-09)
+- Secrets now point at sca377 (`BLACKDUCKSCA_URL` set 21:01 UTC, `BLACKDUCKSCA_TOKEN` = `demo-env-sca-api-token` set 21:02 UTC). Server reports 2026.7.0; Detect 12.2.0.
+- **Container scan: SUCCESS.** Code location `nasa-dashboard.tar/nasa-dashboard/ci-container-session-2-ci-scans container`, 168 MB, completed. Confirms Secure Container and MaaS work on sca377.
+- **IaC scan: SUCCESS.** Code location `k8s/nasa-dashboard/ci-iac-session-2-ci-scans iac`, completed.
+- **Source (package manager) scan: FAILURE, server side, twice.** `POST /api/intelligent-persistence-scans` returns 500, then the BDIO upload gets 409; Detect exits 11 (`FAILURE_BLACKDUCK_FEATURE_ERROR`). The code location `nasa-dashboard/ci-session-2-ci-scans bdio` exists with status ERROR and no project version mapped; each attempt is a PACKAGE_MANAGER scan that fails on the server within ~2 s. The same project's bdio scans completed on this server in Sep 2026, so the client config is not the suspect.
+- **Root cause (from the sca377 logs, blackduck-scanmatch, 21:04:04 UTC):** `ServerConflictException: Repository value is different than what is stored` in `ProjectApi.findOrCreateProject`. The Black Duck project `nasa-dashboard` stores the repository `https://github.com/jessymcdermott/nasa-dashboard.git` (the repo's old owner, from the Sep 2026 scans); Detect now sends `https://github.com/jessyblackducktest/nasa-dashboard`, so the server refuses to map the package-manager scan to the project. Container and IaC scans don't hit this check, which is why they pass. The server is healthy; nothing needs restarting.
+- Next (Jessy, changes a project in sca377): in sca377 open project `nasa-dashboard` > Settings and change its repository URL to `https://github.com/jessyblackducktest/nasa-dashboard`, then delete the ERROR code location `nasa-dashboard/ci-session-2-ci-scans bdio` and re-run the Black Duck SCA Scan check on PR #33.
+- **Fixed (2026-12-09):** Jessy updated the `nasa-dashboard` project's repository URL on sca377 to `https://github.com/jessyblackducktest/nasa-dashboard`. The Black Duck SCA Scan re-run (run 48406888806) then succeeded: Detect `Overall Status: SUCCESS`, BOM on project `c1c0ed75-…` version `ci-session-2-ci-scans`. All three Black Duck scans (source, container, IaC) now run for real on sca377.
+- Known issue for reset/new instances: if the repo moves or a project is re-created, keep the Black Duck project's repository URL equal to the GitHub remote, or package-manager scans fail with 500/409 ("Repository value is different than what is stored").

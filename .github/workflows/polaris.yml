@@ -61,60 +61,9 @@ jobs:
           mark_build_status: success
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
-  container-scan:
-    # Disabled for the demo: Polaris project type doesn't support container scans (400)
-    if: false
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Build container image
-        run: docker build -t nasa-dashboard:${{ github.sha }} .
-
-      - name: Save image as archive for scanning
-        run: docker save nasa-dashboard:${{ github.sha }} -o nasa-dashboard.tar
-
-      - name: Polaris Container Scan
-        uses: blackduck-inc/black-duck-security-scan@v2.11.0
-        with:
-          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
-          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
-          polaris_application_name: "jessy-nasa-dashboard"
-          polaris_project_name: "jessy-nasa-dashboard"
-          polaris_assessment_types: "SCA"
-          polaris_test_sca_type: "SCA-CONTAINER"
-          polaris_container_name: "nasa-dashboard"
-          polaris_artifactToUpload: "nasa-dashboard.tar"
-          polaris_branch_name: ${{ github.ref_name }}
-          polaris_prComment_enabled: true
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-
-  blackduck-sca-scan:
-    # Disabled for the demo: Detect boot fails against BLACKDUCKSCA_URL; re-enable once secrets are fixed
-    if: false
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - name: Black Duck SCA Scan
-        uses: blackduck-inc/black-duck-security-scan@v2.11.0
-        env:
-          DETECT_ACCURACY_REQUIRED: NONE
-        with:
-          blackducksca_url: ${{ secrets.BLACKDUCKSCA_URL }}
-          blackducksca_token: ${{ secrets.BLACKDUCKSCA_TOKEN }}
-          blackducksca_scan_full: true
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+  # Container and Black Duck SCA scans moved to their own workflows:
+  # container-scan.yml (Detect CONTAINER_SCAN; Polaris returned 400 for this
+  # project) and blackduck-sca.yml. IaC is in iac-scan.yml.
 
   # NEW: unit tests, so Stage 5 (Signal Agentic Fix) has a test run to show
   unit-tests:
@@ -124,6 +73,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Check token names follow docs/NAMING.md
+        run: bash .github/scripts/check-token-names.sh
 
       - name: Set up Python
         uses: actions/setup-python@v5

@@ -50,7 +50,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Reset: not scripted yet. If the optional remediation statuses were set, set them back to New.
 - Known issues:
   - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 13 Python deps (Pillow was removed; PyYAML came back in #28). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
-  - Detect needs `detect.accuracy.required=NONE` per the runbook; an older chat suggested `LOW`. Verify against current Detect docs before scripting the rescan.
+  - Detect needs `detect.accuracy.required=NONE` (verified against Detect 12.2.0 docs on 2026-12-09; `LOW` is not a valid value). CI's SCA scans write `ci-*` versions, never 1.2.3 or 2.0.0.
+  - sca377 is a POC instance with an end date. It was stopped by Instance Manager after its end date (seen 2026-12-09) and restarted by Jessy. If it is deleted, the pre-seeded projects go with it: keep its end date extended before demos.
 
 ## Stage 16: Polaris Issue MCP (Claude queries Polaris findings)
 

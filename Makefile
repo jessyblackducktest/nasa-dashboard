@@ -10,7 +10,7 @@ REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health test run lint-workflows reset cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health test check-names run lint-workflows reset cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ test: ## Run unit tests (mocked, no network). Override the interpreter with PYTH
 	@$(PYTHON) -c "import flask, pytest" 2>/dev/null || { echo "$(PYTHON) lacks flask/pytest: pip install -r requirements.txt pytest, or run make test PYTHON=<venv python>"; exit 1; }
 	$(PYTHON) -m pytest -q tests
 
+check-names: ## Check demo-env-* token names follow docs/NAMING.md
+	@bash .github/scripts/check-token-names.sh
+
 run: ## Run the app locally on PORT (default 5000)
 	FLASK_APP=app.py $(PYTHON) -m flask run --port $(PORT)
 
@@ -56,14 +59,14 @@ cluster-down: ## Delete the local k3d demo cluster (TODO Session 6)
 scan-polaris: ## Polaris SAST+SCA runs from GitHub Actions on push (TODO: workflow_dispatch)
 	@echo "Polaris scans run from .github/workflows/polaris.yml on push. UI-triggered scans fail for this project (PLAN 2c)."
 
-scan-sca: ## Black Duck SCA via Detect (TODO Session 2)
-	@echo "scan-sca: not implemented yet (Session 2)"
+scan-sca: ## Run the Black Duck SCA workflow on this branch (needs gh; workflow must be on main)
+	gh workflow run blackduck-sca.yml --ref "$(shell git branch --show-current)"
 
-scan-container: ## Container scan via BDBA / SCA (TODO Session 2)
-	@echo "scan-container: not implemented yet (Session 2)"
+scan-container: ## Run the container scan workflow on this branch
+	gh workflow run container-scan.yml --ref "$(shell git branch --show-current)"
 
-scan-iac: ## IaC scan of k8s/ Helm chart (TODO Session 2)
-	@echo "scan-iac: not implemented yet (Session 2)"
+scan-iac: ## Run the IaC scan workflow on this branch
+	gh workflow run iac-scan.yml --ref "$(shell git branch --show-current)"
 
 scan-coverity: ## Coverity via Bridge CLI (TODO Session 4)
 	@echo "scan-coverity: not implemented yet (Session 4)"

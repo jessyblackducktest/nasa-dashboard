@@ -1,0 +1,69 @@
+name: IaC Scan
+
+# Scans the intentionally misconfigured Helm chart in k8s/ with Detect IAC_SCAN
+# in Black Duck SCA. The IaC licence requirement and Helm support are not
+# confirmed in the docs yet (docs/NAMING.md), so a failed scan step is
+# reported as a warning and does not fail the job.
+
+on:
+  push:
+    branches: [main]
+    paths: ["k8s/**", ".github/workflows/iac-scan.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["k8s/**", ".github/workflows/iac-scan.yml"]
+  workflow_dispatch:
+    inputs:
+      include_diagnostics:
+        description: "Attach Bridge/Detect diagnostics to the run"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  iac-scan:
+    runs-on: ubuntu-24.04
+    env:
+      DETECT_PROJECT_NAME: nasa-dashboard
+      DETECT_PROJECT_VERSION_NAME: ci-iac-${{ github.head_ref || github.ref_name }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check the Black Duck SCA server answers
+        id: preflight
+        run: bash .github/scripts/sca-preflight.sh
+        env:
+          BLACKDUCKSCA_URL: ${{ secrets.BLACKDUCKSCA_URL }}
+
+      - name: Set up JDK
+        if: steps.preflight.outputs.reachable == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Black Duck SCA IaC scan
+        id: scan
+        if: steps.preflight.outputs.reachable == 'true'
+        # Non-blocking until the licence is confirmed: report a failure, don't fail the job
+        continue-on-error: true
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          blackducksca_url: ${{ secrets.BLACKDUCKSCA_URL }}
+          blackducksca_token: ${{ secrets.BLACKDUCKSCA_TOKEN }}
+          blackducksca_scan_full: true
+          detect_args: --detect.tools=IAC_SCAN --detect.iac.scan.paths=k8s
+          mark_build_status: success
+          include_diagnostics: ${{ inputs.include_diagnostics || false }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Report a failed IaC scan
+        if: steps.scan.outcome == 'failure'
+        run: |
+          echo "::warning title=IaC scan::The IaC scan failed but is non-blocking. Check the scan step log; a licence missing on the server is the likely cause."
+          echo "### IaC scan failed (non-blocking)" >> "$GITHUB_STEP_SUMMARY"
+          echo "See the scan step log. Likely cause: the feature isn't licensed on the Black Duck SCA server (docs/NAMING.md)." >> "$GITHUB_STEP_SUMMARY"
