@@ -13,8 +13,8 @@ start="$(git branch --show-current)"
 say "Stage 1: commit and scan on $branch"
 confirm "create and push branch $branch with one commit, then run polaris.yml and blackduck-sca.yml on it" || exit 0
 
-git fetch -q origin main
-git switch -q -c "$branch" origin/main
+git fetch -q origin "$DEMO_BASE"
+git switch -q -c "$branch" "origin/$DEMO_BASE"
 mkdir -p scenarios/runs
 echo "Stage 1 demo commit $(date -u +%FT%TZ)" > scenarios/runs/stage-1.txt
 git add scenarios/runs/stage-1.txt

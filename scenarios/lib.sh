@@ -9,6 +9,9 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 REPO="${DEMO_REPO:-jessyblackducktest/nasa-dashboard}"
 DEMO_PREFIX="demo/"
+# Branch the demo branches start from. Override to rehearse before a merge:
+# DEMO_BASE=session-3-scenarios make demo-1
+DEMO_BASE="${DEMO_BASE:-main}"
 
 DRY_RUN=false
 ASSUME_YES=false
