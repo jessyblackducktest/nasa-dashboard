@@ -2,7 +2,7 @@
 # Stage 1: commit and scan. Creates a demo/stage-1-<time> branch with one
 # harmless commit, pushes it, and starts the Polaris and Black Duck SCA
 # workflows on it. Results: Polaris project jessy-nasa-dashboard, branch
-# demo/stage-1-<time>; sca377 project nasa-dashboard, version ci-demo/stage-1-<time>.
+# demo/stage-1-<time>; sca377 project nasa-dashboard-ci, version ci-branch.
 # Usage: stage-01-commit-and-scan.sh [--dry-run] [--yes]
 . "$(dirname "$0")/lib.sh"
 require_gh; require_clean_tree
@@ -31,5 +31,5 @@ say "Started. Watch:"
 info "Polaris: $(latest_run_url polaris.yml "$branch")"
 info "SCA:     $(latest_run_url blackduck-sca.yml "$branch")"
 info "Polaris UI: application/project jessy-nasa-dashboard, branch $branch"
-info "Black Duck SCA: project nasa-dashboard, version ci-$branch"
+info "Black Duck SCA: project nasa-dashboard-ci, version ci-branch (shared by all non-main branches)"
 info "Reset: make reset-1"

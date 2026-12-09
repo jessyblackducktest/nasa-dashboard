@@ -33,4 +33,4 @@ git fetch -q --prune origin
 git for-each-ref --format='%(refname:short)' "refs/heads/${pat}*" | while read -r b; do
   if [ "$b" != "$(git branch --show-current)" ]; then git branch -q -D "$b" && info "deleted local $b"; fi
 done
-say "Done. Polaris branches and sca377 ci-demo/* versions are not deleted by this reset (docs/SCENARIOS.md, Known issues)."
+say "Done. Polaris branches are not deleted by this reset; sca377 CI versions are fixed and get overwritten (docs/SCENARIOS.md, Known issues)."

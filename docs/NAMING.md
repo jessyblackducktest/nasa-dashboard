@@ -33,6 +33,18 @@ demo-env-<tool>-<type>
 
 **Resolved conflict (Black Duck SCA):** the names in the chat and OneNote (`BLACKDUCK_URL`, `BLACKDUCK_API_TOKEN`) are **Detect's** environment variables. The GitHub secrets stay `BLACKDUCKSCA_URL` / `BLACKDUCKSCA_TOKEN`, which feed the action inputs `blackducksca_url` / `blackducksca_token`; the action passes them on to Detect. Don't create GitHub secrets with the Detect names.
 
+## CI project and versions on Black Duck SCA (decided 2026-12-09)
+
+sca377's licence allows **10 versions per project**. CI scans therefore go to their own project, `nasa-dashboard-ci`, with fixed version names, and `nasa-dashboard` is kept for the pre-seeded demo data (Stage 6: 1.2.3, 2.0.0).
+
+| Workflow | Version on `main` | Version on any other branch or PR |
+|---|---|---|
+| `blackduck-sca.yml` | `ci-main` | `ci-branch` |
+| `container-scan.yml` | `ci-container-main` | `ci-container-branch` |
+| `iac-scan.yml` | `ci-iac-main` | `ci-iac-branch` |
+
+A newer scan of the same version replaces the older one, so `ci-branch` shows whichever non-main branch scanned last. Never name versions after branches.
+
 ## Scan settings used in CI (verified 2026-12-09)
 
 | Setting | Value | Source |

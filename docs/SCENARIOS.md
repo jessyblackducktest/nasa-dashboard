@@ -48,12 +48,12 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Tool / instance: Polaris (`polaris.blackduck.com`, app/project `jessy-nasa-dashboard`) via `polaris.yml`; Black Duck SCA (sca377) via `blackduck-sca.yml`.
 - Seed data: the app as it is on `main` (intentional flaws in `src/vulnerable/`, old pinned deps).
 - Steps: `make demo-1`. It creates `demo/stage-1-<time>` from `main`, commits one line to `scenarios/runs/stage-1.txt`, pushes, and starts both workflows on that branch with `workflow_dispatch`. It prints the run links.
-- Expected result: both runs green (policy findings don't block, by design). Polaris shows the branch `demo/stage-1-<time>` with SAST and SCA issues; sca377 shows project `nasa-dashboard`, version `ci-demo/stage-1-<time>`.
+- Expected result: both runs green (policy findings don't block, by design). Polaris shows the branch `demo/stage-1-<time>` with SAST and SCA issues; sca377 shows project `nasa-dashboard-ci`, version `ci-branch` (shared by every non-main branch and PR).
 - Reset (`make reset-1`): deletes the `demo/stage-1-*` branches on GitHub.
 - Known issues:
   - The reset leaves the Polaris branch and the sca377 version behind; delete them in the UIs if they pile up. Scans started from the Polaris UI fail for this project (PLAN 2c), so always start from GitHub.
   - Needs `polaris.yml` with `workflow_dispatch`, which reaches `main` with the Session 3 PR. Before that merges, rehearse with `DEMO_BASE=session-3-scenarios make demo-1`.
-  - **sca377 licence: 10 versions per project.** Every new branch makes a new `ci-<branch>` version, so after 10 the SCA scan fails with HTTP 402 "'Number of versions per project' is beyond its licensed limit". Hit on the 2026-12-09 live pass. Decision pending on the version scheme (HANDOFF Session 3).
+  - sca377 licence allows 10 versions per project. Per-branch versions hit it on the 2026-12-09 live pass (HTTP 402 "'Number of versions per project' is beyond its licensed limit"). Fixed the same day: CI now writes to its own project `nasa-dashboard-ci` with six fixed versions (`docs/NAMING.md`). Don't add per-branch versions back.
 
 ## Stage 2: PR feedback
 
@@ -67,7 +67,6 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
   - Polaris Fix PRs (the `BDPR-*` PRs from August) open against `main` on their own schedule and are not part of this script; close them by hand if they appear during a demo.
   - Never merge a demo PR. If one is merged by mistake, revert the merge commit.
   - **No Polaris PR comment yet (live pass 2026-12-09, PRs #35–#37).** The PR-comment step ran with `CRITICAL,HIGH,MEDIUM` but logged "Could not find sast issues for changes in the current branch", even after the flaw was changed to read its file name from `flask.request`. Next: check in the Polaris UI whether the PR branch's SAST test found CWE-22 in `src/vulnerable/demo_pr_path_traversal.py`. If it did, the problem is how Polaris matches "changes in the branch"; if not, pick a flaw Polaris already reports on `main` (for example the `pickle` or `yaml.load` patterns).
-  - The PR's Black Duck SCA check fails while the sca377 version cap is hit (Stage 1 known issues).
 
 ## Stage 3: Triage and policy
 
@@ -112,7 +111,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Reset (`make reset-6`): sets CVE-2026-40175 back to NEW on the three versions. Runs only if `BLACKDUCKSCA_URL` and `BLACKDUCKSCA_TOKEN` are set locally (`.env`).
 - Known issues:
   - The runbook says the `nasa-dashboard` BOM comes from 19 direct deps in `requirements.txt`, including Pillow, PyYAML, axios and lodash. Current `requirements.txt` has 13 Python deps (Pillow was removed; PyYAML came back in #28). A rescan from today's repo will not reproduce the pre-seeded BOM. Do not rescan before a demo; the pre-seeded versions stand.
-  - Detect needs `detect.accuracy.required=NONE` (verified against Detect 12.2.0 docs on 2026-12-09; `LOW` is not a valid value). CI's SCA scans write `ci-*` versions, never 1.2.3 or 2.0.0.
+  - Detect needs `detect.accuracy.required=NONE` (verified against Detect 12.2.0 docs on 2026-12-09; `LOW` is not a valid value). CI's SCA scans write to the separate project `nasa-dashboard-ci`, never to `nasa-dashboard`.
   - sca377 is a POC instance with an end date. It was stopped by Instance Manager after its end date (seen 2026-12-09) and restarted by Jessy. If it is deleted, the pre-seeded projects go with it: keep its end date extended before demos.
   - **Seed data gone (2026-12-09):** sca377 no longer has `nasa-dashboard` 1.2.3 or 2.0.0, or the `mission-telemetry-utils` project (checked with the SCA MCP). The `nasa-dashboard` project ID still matches the runbook. CI only creates versions, so they were removed some other way. Stage 6 can't run until they're re-seeded (decision in HANDOFF Session 3).
   - `make seed-6` and `make reset-6` use the REST remediation endpoint (`PUT` on the vulnerable-BOM entry's `_meta.href`, media type `bill-of-materials-6`). They were tested against a mock API only: the server's REST API guide (`/api-doc`) needs a sign-in. Run them with `ARGS=--dry-run` first on a real instance; if the PUT is refused, set the statuses in the UI or through the MCP `update_vulnerability_remediation` tool and record the error here.
@@ -132,8 +131,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Tool / instance: Black Duck SCA container scanning on sca377 (`container-scan.yml`). Polaris rejects container scans (HTTP 400).
 - Seed data: `Dockerfile` on `python:3.9-slim-buster` (EOL).
 - Steps: `make demo-8` (or `make demo-8 REF=<branch>`). It runs `container-scan.yml` on the ref and prints the run link.
-- Expected result: in about 4 minutes, Detect SUCCESS; sca377 project `nasa-dashboard`, version `ci-container-<ref>`, with the base image's OS packages and their vulnerabilities.
-- Reset: none needed; a re-run overwrites the same version.
+- Expected result: in about 4 minutes, Detect SUCCESS; sca377 project `nasa-dashboard-ci`, version `ci-container-main` (or `ci-container-branch` for any other ref), with the base image's OS packages and their vulnerabilities.
+- Reset: none needed; a re-run writes to the same fixed version.
 - Known issues: needs Secure Container and Match as a Service on the instance (both work on sca377, 2026-12-09). The container scan must stay in its own Detect run.
 
 ## Stage 9: IaC scan of the Helm chart
@@ -142,7 +141,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Tool / instance: Black Duck SCA IaC scanning on sca377 (`iac-scan.yml`).
 - Seed data: the intentionally misconfigured Helm chart in `k8s/`.
 - Steps: `make demo-9` (or `make demo-9 REF=<branch>`).
-- Expected result: in about a minute, Detect SUCCESS; sca377 project `nasa-dashboard`, version `ci-iac-<ref>`, with misconfiguration findings for `k8s/`.
+- Expected result: in about a minute, Detect SUCCESS; sca377 project `nasa-dashboard-ci`, version `ci-iac-main` (or `ci-iac-branch`), with misconfiguration findings for `k8s/`.
 - Reset: none needed.
 - Known issues: the workflow only runs on its own for changes under `k8s/`; use `make demo-9` otherwise.
 
