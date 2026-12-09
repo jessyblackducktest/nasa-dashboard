@@ -1,0 +1,14 @@
+import os
+
+# Fixed version of the Stage 2 demo flaw: resolve the path and refuse
+# anything outside THUMB_DIR.
+
+THUMB_DIR = os.path.realpath("static/thumbnails")
+
+
+def read_thumbnail(name):
+    path = os.path.realpath(os.path.join(THUMB_DIR, name))
+    if os.path.commonpath([path, THUMB_DIR]) != THUMB_DIR:
+        raise ValueError("invalid thumbnail name")
+    with open(path, "rb") as f:
+        return f.read()
