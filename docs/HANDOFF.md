@@ -128,3 +128,32 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - Next (Jessy, changes a project in sca377): in sca377 open project `nasa-dashboard` > Settings and change its repository URL to `https://github.com/jessyblackducktest/nasa-dashboard`, then delete the ERROR code location `nasa-dashboard/ci-session-2-ci-scans bdio` and re-run the Black Duck SCA Scan check on PR #33.
 - **Fixed (2026-12-09):** Jessy updated the `nasa-dashboard` project's repository URL on sca377 to `https://github.com/jessyblackducktest/nasa-dashboard`. The Black Duck SCA Scan re-run (run 48406888806) then succeeded: Detect `Overall Status: SUCCESS`, BOM on project `c1c0ed75-…` version `ci-session-2-ci-scans`. All three Black Duck scans (source, container, IaC) now run for real on sca377.
 - Known issue for reset/new instances: if the repo moves or a project is re-created, keep the Black Duck project's repository URL equal to the GitHub remote, or package-manager scans fail with 500/409 ("Repository value is different than what is stored").
+
+## Session 3: scenario spine, scripts and resets (2026-12-09)
+
+### Done
+- `scenarios/` with shared helpers (`lib.sh`: confirm-before-write, `--dry-run`/`--yes`, no secret output, Black Duck SCA REST auth) and scripts for Stages 1, 2, 4, 6, 8, 9.
+- Make targets: `demo-1`, `demo-2`, `demo-4`, `demo-6`, `seed-6`, `demo-8`, `demo-9`, `reset-1`, `reset-2`, `reset-6`, `reset`; `scan-polaris` now dispatches `polaris.yml`, which gained `workflow_dispatch`. `make help` now lists targets with digits.
+- Stage 2 before/after pair: `scenarios/stage-02/before-after/{vulnerable,fixed}.py.txt` (path traversal, CWE-22), kept as `.txt` so scanners ignore them on `main`.
+- Resets only touch branches named `demo/stage-*` (narrowed from `demo/*` so Jessy's own branches such as `demo/vulnops` are safe) and only the three Stage 6 demo versions on sca377.
+- `docs/SCENARIOS.md`: full entries for all 16 stages; the stage table shows which are scripted.
+
+### Ran
+- shellcheck and actionlint: clean. `make check-names`: OK.
+- Dry runs: `demo-1`, `demo-2`, `demo-8`, `reset`, `reset-2`. `demo-4` ran for real (read-only).
+- Stage 6 preflight, seed, reset and a second (no-op) reset against a local mock of the Black Duck API, plus a bad-token case.
+
+### Not run / not verified
+- No live run of `demo-1`, `demo-2` or any reset (I said I'd only dry-run while Jessy was away). First live pass: `make demo-1`, `make demo-2`, then `make reset`.
+- Stage 6 scripts against real sca377: no SCA credentials on this Mac (secrets are only in GitHub). The remediation PUT is unconfirmed because the server's REST API guide needs a sign-in. Start with `make demo-6` (read-only), then `make seed-6 ARGS=--dry-run`.
+- `make test` locally: no Python env with flask/pytest; CI's `unit-tests` job covers it.
+
+### Next
+- Live pass of the scripted stages with Jessy, recording failures in SCENARIOS Known issues.
+- Session 4: Coverity + SRM (Stages 3, 7, 13).
+
+### Blockers
+- None for Session 3. Stage 6 scripts need `BLACKDUCKSCA_URL`/`BLACKDUCKSCA_TOKEN` in a local `.env` to run.
+
+### Decisions needed
+- None.
