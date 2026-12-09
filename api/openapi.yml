@@ -1,23 +1,353 @@
-openapi: 3.0.0
+openapi: 3.0.3
 
 info:
   title: NASA Dashboard API
-  version: 1.0.0
+  version: 2.0.0
+  description: |
+    JSON API behind the NASA Space Dashboard (`app.py`). It proxies NASA
+    (api.nasa.gov) and Open Notify APIs.
+
+    This app is **deliberately vulnerable** and is the target for API and
+    dynamic scanning (fAST Dynamic, Seeker) in the Black Duck SE demo. Scan
+    only the hosted demo copies listed in `docs/ENVIRONMENTS.md`. Known
+    intentional flaws are listed in `docs/threat-model.md`; this spec
+    describes the endpoints as they behave, flaws included.
+
+    Authentication: none. Every endpoint is public (threat model T12).
+
+servers:
+  - url: http://localhost:5000
+    description: Local run (`make run` or `python app.py`)
+  - url: http://{host}:{port}
+    description: Hosted demo copy (local k3d cluster or local container)
+    variables:
+      host:
+        default: localhost
+      port:
+        default: "5000"
+
+security: []
+
+tags:
+  - name: dashboard
+    description: Data panels shown on the dashboard
+  - name: utilities
+    description: Download and layout helpers (added in 2.0.0)
 
 paths:
+  /:
+    get:
+      tags: [dashboard]
+      summary: Dashboard page
+      operationId: getIndex
+      responses:
+        "200":
+          description: The single-page dashboard
+          content:
+            text/html:
+              schema:
+                type: string
 
   /api/apod:
     get:
+      tags: [dashboard]
       summary: Astronomy Picture of the Day
+      description: Returns NASA's APOD record for the given date, passed through unchanged.
+      operationId: getApod
+      parameters:
+        - $ref: "#/components/parameters/ApodDate"
+      responses:
+        "200":
+          description: APOD record from NASA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Apod"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
 
   /api/mars:
     get:
-      summary: Mars Rover Photos
+      tags: [dashboard]
+      summary: Mars rover photos (Curiosity)
+      description: Returns up to 12 photos taken by Curiosity on the given sol.
+      operationId: getMarsPhotos
+      parameters:
+        - name: sol
+          in: query
+          required: false
+          description: Martian sol (day) since landing. Passed to NASA unvalidated.
+          schema:
+            type: string
+            default: "1000"
+          example: "1000"
+      responses:
+        "200":
+          description: Photos for the sol
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarsPhotos"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
 
   /api/neo:
     get:
-      summary: Near Earth Objects
+      tags: [dashboard]
+      summary: Near Earth Objects for today
+      description: Today's near-Earth objects, closest first, at most 10.
+      operationId: getNeo
+      responses:
+        "200":
+          description: Today's near-Earth objects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NeoFeed"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
 
   /api/iss:
     get:
-      summary: ISS Position
+      tags: [dashboard]
+      summary: ISS position and crew
+      description: Current ISS position plus the people in space, from Open Notify over plain HTTP.
+      operationId: getIss
+      responses:
+        "200":
+          description: Position and crew
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Iss"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /api/apod-download:
+    get:
+      tags: [utilities]
+      summary: Download raw APOD JSON for a date
+      description: |
+        Returns NASA's raw APOD response for the date. Implemented by running
+        `curl` through a shell with the `date` value inserted unescaped
+        (intentional command injection, threat model T1). Errors are not
+        mapped to 502; a failed command returns 500.
+      operationId: downloadApod
+      parameters:
+        - $ref: "#/components/parameters/ApodDate"
+      responses:
+        "200":
+          description: Raw APOD response body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Apod"
+        "500":
+          description: The shell command failed
+
+  /api/layout:
+    post:
+      tags: [utilities]
+      summary: Import a saved dashboard layout
+      description: |
+        Parses a YAML layout document and echoes it back as JSON. Uses
+        `yaml.load` with `FullLoader` on PyYAML 5.3.1 (intentional unsafe
+        deserialization, threat model T2).
+      operationId: importLayout
+      requestBody:
+        required: true
+        content:
+          application/x-yaml:
+            schema:
+              $ref: "#/components/schemas/Layout"
+            example: |
+              panels:
+                - apod
+                - mars
+              columns: 2
+      responses:
+        "200":
+          description: The parsed layout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Layout"
+        "500":
+          description: The body could not be parsed
+
+components:
+  parameters:
+    ApodDate:
+      name: date
+      in: query
+      required: false
+      description: Date in YYYY-MM-DD form. Defaults to today. Not validated by the app.
+      schema:
+        type: string
+        format: date
+      example: "2026-12-01"
+
+  responses:
+    UpstreamError:
+      description: The NASA or Open Notify request failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Message from the failed upstream request
+
+    Apod:
+      type: object
+      description: NASA APOD record (fields as returned by api.nasa.gov)
+      additionalProperties: true
+      properties:
+        date:
+          type: string
+          format: date
+        title:
+          type: string
+        explanation:
+          type: string
+        media_type:
+          type: string
+          enum: [image, video, other]
+        url:
+          type: string
+          format: uri
+        hdurl:
+          type: string
+          format: uri
+        copyright:
+          type: string
+
+    MarsPhoto:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: integer
+        sol:
+          type: integer
+        img_src:
+          type: string
+          format: uri
+        earth_date:
+          type: string
+          format: date
+        camera:
+          type: object
+          additionalProperties: true
+          properties:
+            name:
+              type: string
+            full_name:
+              type: string
+
+    MarsPhotos:
+      type: object
+      required: [photos, sol, total]
+      properties:
+        photos:
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/MarsPhoto"
+        sol:
+          type: string
+          description: The sol requested
+        total:
+          type: integer
+          description: Photos NASA returned on the first page, before the cap of 12
+
+    NearEarthObject:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        is_potentially_hazardous_asteroid:
+          type: boolean
+        close_approach_data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              close_approach_date:
+                type: string
+                format: date
+              miss_distance:
+                type: object
+                additionalProperties: true
+                properties:
+                  kilometers:
+                    type: string
+                    description: Numeric string, as NASA returns it
+
+    NeoFeed:
+      type: object
+      required: [date, count, objects]
+      properties:
+        date:
+          type: string
+          format: date
+        count:
+          type: integer
+          description: Objects NASA lists for today, before the cap of 10
+        objects:
+          type: array
+          maxItems: 10
+          description: Closest first
+          items:
+            $ref: "#/components/schemas/NearEarthObject"
+
+    Iss:
+      type: object
+      required: [crew]
+      additionalProperties: true
+      properties:
+        message:
+          type: string
+        timestamp:
+          type: integer
+        iss_position:
+          type: object
+          properties:
+            latitude:
+              type: string
+            longitude:
+              type: string
+        crew:
+          type: array
+          description: Empty if the crew lookup fails
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              craft:
+                type: string
+
+    Layout:
+      type: object
+      description: A saved dashboard layout
+      additionalProperties: true
+      properties:
+        panels:
+          type: array
+          items:
+            type: string
+            enum: [apod, mars, neo, iss]
+        columns:
+          type: integer
+          minimum: 1

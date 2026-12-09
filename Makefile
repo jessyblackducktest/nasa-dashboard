@@ -31,8 +31,9 @@ health: ## Local checks: tools, app compiles, required env names set (values nev
 	  if [ -n "$$(printenv $$v)" ]; then echo "  set     $$v"; else echo "  unset   $$v (optional)"; fi; done
 	@echo "health: local checks done (remote instance checks: TODO Session 7)"
 
-test: ## Run unit tests (tests/ arrives in Session 1)
-	@if [ -d tests ]; then $(PYTHON) -m pytest -q tests; else echo "No tests yet (Session 1)"; fi
+test: ## Run unit tests (mocked, no network). Override the interpreter with PYTHON=path/to/python
+	@$(PYTHON) -c "import flask, pytest" 2>/dev/null || { echo "$(PYTHON) lacks flask/pytest: pip install -r requirements.txt pytest, or run make test PYTHON=<venv python>"; exit 1; }
+	$(PYTHON) -m pytest -q tests
 
 run: ## Run the app locally on PORT (default 5000)
 	FLASK_APP=app.py $(PYTHON) -m flask run --port $(PORT)

@@ -84,11 +84,11 @@ Also layered on top: the AI layer (Code Sight, Signal, Polaris Issue MCP) and th
 ## 3. Gaps found
 
 Repo / app
-1. README says `cp .env.example .env`, but **`.env.example` does not exist.**
-2. **No `tests/` directory**, so the unit-test job prints "No tests yet" and Stage 5 (agentic fix with test verification) has nothing to run.
-3. `docs/production.md`, `release-candidate.md`, `security-policy.md`, `threat-model.md` and `test-data/exception-example.md`, `jira-ticket-example.md` are **empty (1 byte)**. These look like placeholders for the policy, exception, and Jira-ticket demo beats.
+1. *(Fixed in Session 1.)* README says `cp .env.example .env`, but **`.env.example` does not exist.**
+2. *(Fixed in Session 1: 16 mocked tests.)* **No `tests/` directory**, so the unit-test job prints "No tests yet" and Stage 5 (agentic fix with test verification) has nothing to run.
+3. *(Fixed in Session 1.)* `docs/production.md`, `release-candidate.md`, `security-policy.md`, `threat-model.md` and `test-data/exception-example.md`, `jira-ticket-example.md` are **empty (1 byte)**. These look like placeholders for the policy, exception, and Jira-ticket demo beats.
 4. "Stage 5" is referenced but **no stage/scenario document exists**. The narrative lives only in your head.
-5. `api/openapi.yml` has no params, schemas, or auth, so it is too thin for API scanning.
+5. *(Fixed in Session 1: full OpenAPI 3.0.3 spec.)* `api/openapi.yml` had no params, schemas, or auth, so it is too thin for API scanning.
 6. Hosted under a personal GitHub account (`jessyblackducktest`; history shows `jessymcdermott`), with a personal Polaris app name (`jessy-nasa-dashboard`). SEs cannot reasonably adopt that.
 7. The Claude session used for this work cannot push to the repo (GitHub app not installed for it).
 8. *(Resolved in Session 0, 2026-12-04: the outer OneDrive checkout `Desktop/nasa-dashboard/` is at an older commit, 52ba54c, an ancestor of `main`, with only file-mode differences; the runbook and SBOM exports are now in the repo. Original note follows.)* **The use-case runbook, and likely other recent edits, live only in OneDrive copies.** GitHub `main` (b95673e, Nov 17) and the OneDrive copies (Nov 10 to 17 timestamps) must be reconciled before anything is built. The repo also shows two GitHub owners in history (`jessymcdermott`, `jessyblackducktest`).
