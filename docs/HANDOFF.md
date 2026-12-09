@@ -38,3 +38,32 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### New blocker
 - k3d needs a container runtime. None is installed (no Docker Desktop, Colima, OrbStack or Rancher Desktop), and neither are `k3d` and `kubectl`. Jessy should install one before Session 6; Docker Desktop also needs a licence check for company use.
+
+## Session 1: baseline fixes (2026-12-09, branch `session-1-baseline`): DONE pending PR review
+
+### Done
+- `.env.example`: `NASA_API_KEY=DEMO_KEY`, an empty `OPENAI_API_KEY` for the AI sample, and optional local-scan names from `docs/NAMING.md`. Placeholders only.
+- `tests/`: 16 tests, all mocked (no NASA key or network): every API endpoint's behaviour, the AI summary helper, and a guard that `api/openapi.yml` matches the Flask routes and methods. Checked that the tests survive a fix (swapping `yaml.load` for `yaml.safe_load` stays green) and catch a regression (breaking the Mars photo cap goes red). That makes Stage 5 testable.
+- Filled the six empty files as labelled demo fixtures: `docs/security-policy.md` (Critical blocks release, exceptions rules), `docs/threat-model.md` (STRIDE table of every intentional flaw, T1 to T12), `docs/production.md` and `docs/release-candidate.md` (match `test-data/risk-comparison.md`), `test-data/exception-example.md` (High in `requests`, time-boxed) and `test-data/jira-ticket-example.md` (Critical `urllib3`, matches `policy-violation.md`). No CVE IDs were invented; the fixtures point at the Polaris finding instead.
+- `api/openapi.yml`: full OpenAPI 3.0.3 spec, 7 paths, parameters, schemas, error responses, servers for local and hosted copies, `security: []` (the app has no auth). Validated with `openapi-spec-validator`.
+- README: dropped the stale Pillow references, added a test step. `make test` now explains a missing flask/pytest.
+- PR #28 (merged Dec 4, after Session 0) added two intentional flaws to `app.py`: shell command injection in `/api/apod-download` and unsafe `yaml.load` in `/api/layout`, with PyYAML 5.3.1 back in `requirements.txt`. Left as is; documented in the threat model (T1, T2) and the spec.
+
+### Ran
+- Tests: 16 passed on Python 3.12 with the pinned Flask 2.0.0 / Werkzeug 2.0.1 / PyYAML 5.3.1 / requests 2.25.1 in a scratch venv.
+- `make health`: tests/ and .env.example now present.
+
+### Not run
+- Python 3.9 (CI's version) was not available locally; the PR's `unit-tests` job is the 3.9 check.
+- `actionlint`: still not installed; no workflow changed.
+- No scans, no tenant calls.
+
+### Next
+- Session 2: re-enable the Black Duck SCA job, replace the container job with BDBA / SCA container scanning, wire the IaC scan. First verify the `docs/NAMING.md` rows for Polaris and Black Duck SCA against the pinned action's `action.yml` and current Detect docs. This changes CI, so confirm with Jessy before pushing.
+- Session 7: local setup only works on Python 3.9; lxml 4.6.2 and cryptography 3.3.1 don't install on the 3.12/3.14 interpreters on Jessy's Mac. Add a `make setup` (for example a `uv` venv pinned to 3.9) when packaging for SEs.
+
+### Blockers
+- Use Case 3 drift (now 13 deps vs 19 pre-seeded) and the missing container runtime for k3d (Session 6) are unchanged.
+
+### Decisions needed
+- None for Session 1.
