@@ -5,13 +5,14 @@
 # Use the project venv from `make setup` when it exists.
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 PORT   ?= 5000
+comma  := ,
 
 # Secret names the demo expects (see docs/NAMING.md). Values come from env or Keeper.
 REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health setup test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-8 demo-9 cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health setup test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-8 demo-9 demo-17 demo-17-fix reset-17 demo-18 polaris-seed scan-polaris-showcase cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -76,11 +77,29 @@ demo-8: ## Stage 8: container scan of the EOL base image (REF=main)
 demo-9: ## Stage 9: IaC scan of the Helm chart (REF=main)
 	@bash scenarios/stage-09-iac.sh $(or $(REF),main) $(ARGS)
 
+demo-17: ## Stage 17: open a PR that the Polaris policy gate fails (vulnerable PyJWT)
+	@bash scenarios/stage-17-policy-gate.sh open $(ARGS)
+
+demo-17-fix: ## Stage 17: push the PyJWT upgrade to the open Stage 17 PR; the gate re-runs
+	@bash scenarios/stage-17-policy-gate.sh fix $(ARGS)
+
+demo-18: ## Stage 18: Polaris SCA Fix PRs on main (MAX=2, GUIDANCE=SHORT_TERM,LONG_TERM)
+	gh workflow run polaris-showcase.yml --ref main -f scan=fix-pr -f fixpr_max_count=$(or $(MAX),2) -f fixpr_upgrade_guidance=$(or $(GUIDANCE),SHORT_TERM$(comma)LONG_TERM)
+
+polaris-seed: ## Seed Polaris for the use-case videos: showcase scans on main + demo/release-2.0 branch
+	@bash scenarios/polaris-seed.sh $(ARGS)
+
+scan-polaris-showcase: ## Run one Polaris Showcase scan (SCAN=all|rapid-sast|companion-project|signature|binary|container) on this branch
+	gh workflow run polaris-showcase.yml --ref "$(shell git branch --show-current)" -f scan=$(or $(SCAN),all)
+
 reset-1: ## Reset Stage 1: delete demo/stage-1-* branches
 	@bash scenarios/reset-github.sh stage-1 $(ARGS)
 
 reset-2: ## Reset Stage 2: close demo PRs and delete demo/stage-2-* branches
 	@bash scenarios/reset-github.sh stage-2 $(ARGS)
+
+reset-17: ## Reset Stage 17: close the gate PR and delete demo/stage-17-* branches
+	@bash scenarios/reset-github.sh stage-17 $(ARGS)
 
 reset-6: ## Reset Stage 6: CVE-2026-40175 back to NEW on the three demo versions
 	@bash scenarios/stage-06-reset.sh $(ARGS)
