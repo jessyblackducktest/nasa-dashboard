@@ -2,7 +2,9 @@
 
 Status: 2026-12-10, written the night before the Polaris video shoot. Maps every atomic use case in Jessy's Polaris checklist to what supplies it: repo content and CI (done here), Polaris UI configuration (click work, nothing to commit), or a blocker. The demo bundle map (POL-01 to POL-20) is at the end and does not replace the atomic list.
 
-**Not checked:** the Polaris tenant itself. There is no Polaris token on this Mac, so tenant state (existing policies, SCM integrations, entitlements such as Assist, DAST, Fix PR) is unverified. Rows marked "UI" assume the feature is licensed in the tenant.
+**First showcase run (PR #40, 2026-12-10):** Rapid Static, signature and the second application passed. Binary and container failed with "No active concurrent entitlement found for assessmentType: BINARY / CONTAINER": the tenant is not licensed for them (this is also the cause of the old HTTP 400). Java and Go in the main project made the whole full-SAST test fail ("Build capture is required ... compiled languages: Go, Java"), so they now live in `test-data/polyglot/*.txt` and get their own project.
+
+**Not checked:** the rest of the Polaris tenant. There is no Polaris token on this Mac, so tenant state (existing policies, SCM integrations, entitlements such as Assist, DAST, Fix PR) is unverified. Rows marked "UI" assume the feature is licensed in the tenant.
 
 ## Status key
 
@@ -23,7 +25,8 @@ Status: 2026-12-10, written the night before the Polaris video shoot. Maps every
 | `make demo-17` / `make demo-17-fix` / `make reset-17` | PR adds PyJWT 1.7.1 (CVE-2022-29217), gate fails; fix pushes PyJWT 2.10.1 to the same PR, gate re-runs and passes |
 | `make demo-18` | Polaris SCA Fix PRs on `main` (`MAX=2`, `GUIDANCE=SHORT_TERM,LONG_TERM`) |
 | `make polaris-seed` | Runs every showcase scan on `main`, creates non-default branch `demo/release-2.0` (parent `main`) and scans it |
-| `src/vulnerable/javascript/`, `java/`, `go/` | Multi-language SAST: XSS, eval, command injection, prototype pollution, SQL injection, weak hash, weak random, hardcoded credential, insecure TLS, open redirect. Java has no build file on purpose |
+| `src/vulnerable/javascript/mission_search.js` | JavaScript flaws in the main project (XSS, eval, command injection, prototype pollution); buildless, so main SAST keeps working |
+| `test-data/polyglot/*.txt` + showcase job `build-required` | Java and Go with no build, scanned as project `nasa-dashboard-polyglot`. Polaris fails that test with its build-required message on purpose |
 | `polaris.yml` fix | PR scans were recorded in Polaris as branch `<n>/merge` (seen in the PR #39 run log). Now they use the PR's branch name and pass `main` as parent. Likely cause of Stage 2's missing PR comment |
 
 Polaris layout after seeding:
@@ -33,7 +36,8 @@ jessy-nasa-dashboard (application)
   jessy-nasa-dashboard       SAST full + Rapid Static, SCA package   branches: main (default), demo/release-2.0, PR branches
   nasa-dashboard-signature   SCA signature + package
   nasa-dashboard-binary      SCA binary
-  nasa-dashboard-container   SCA container (may be rejected, see 2)
+  nasa-dashboard-container   SCA container (no entitlement yet, see 2)
+  nasa-dashboard-polyglot    SAST of Java + Go without a build (fails on purpose)
 jessy-mission-telemetry (application)
   mission-telemetry-utils    SAST + SCA package (axios 0.21.0, lodash 4.17.15, minimist, node-fetch)
 ```
@@ -67,7 +71,7 @@ Org-level assignment and an organisation default Component policy affect everyon
 |---|---|---|
 | View applications | SEED | Two applications after seeding (plus whatever else the tenant has) |
 | Open an application | READY | `jessy-nasa-dashboard` |
-| Open a project within an application | SEED | Four projects under `jessy-nasa-dashboard` |
+| Open a project within an application | SEED | Five projects under `jessy-nasa-dashboard` (binary and container stay empty without entitlements) |
 | Navigate project branches | SEED | `main`, `demo/release-2.0`, PR branches |
 | Distinguish default vs. non-default branch | SEED | `main` default; `demo/release-2.0` non-default with parent `main` |
 | View latest analysis/results for a branch | READY | |
@@ -88,12 +92,12 @@ Org-level assignment and an organisation default Component policy affect everyon
 |---|---|---|
 | Run SAST | READY | `polaris.yml` on every push to `main` |
 | Run Rapid Static | SEED | `make scan-polaris-showcase SCAN=rapid-sast` |
-| Show SAST results | READY | 6 Python flaws plus the new JS/Java/Go flaws after merge |
+| Show SAST results | READY | 6 Python flaws plus the new JavaScript flaws after merge |
 | Developer / code-change rapid scanning | SEED | Rapid Static on `demo/release-2.0` and PR branches; also Code Sight / MCP (13) |
-| Show language detection metadata | VERIFY | After the merge scan; Python, JavaScript, Java, Go |
+| Show language detection metadata | VERIFY | Main project: Python + JavaScript. `nasa-dashboard-polyglot`: Java, Go, JS, Python |
 | Show multi-language detection | VERIFY | Same |
-| Show scan compatibility warning | VERIFY | Expected from Java without a build; check the test details after the scan |
-| Show build-required-language guidance | VERIFY | Same |
+| Show scan compatibility warning | SEED | `nasa-dashboard-polyglot` test fails with the compiled-language message (seen in PR #40 log) |
+| Show build-required-language guidance | SEED | Same project; check how the Polaris UI shows it before filming |
 | Run package-manager analysis | READY | pip in `jessy-nasa-dashboard`; npm in `mission-telemetry-utils` (SEED) |
 | Run signature analysis | SEED | `nasa-dashboard-signature` |
 | View SCA components | READY | |
@@ -102,8 +106,8 @@ Org-level assignment and an organisation default Component policy affect everyon
 | Inspect component origins | READY | Signature project shows file-matched origins (SEED) |
 | Inspect upgrade guidance | READY | requests 2.25.1, PyYAML 5.3.1, axios 0.21.0 |
 | Inspect transitive-dependency guidance | READY | follow-redirects via axios; transitive deps of Flask and requests |
-| Run binary scan / view results | SEED | `nasa-dashboard-binary` (log4j-core 2.14.1 shows Log4Shell) |
-| Run container scan / view results | VERIFY | Polaris returned HTTP 400 for this before; the showcase job retries in its own project and warns on failure. Fallback for the video: Black Duck SCA container scan (`make demo-8`) |
+| Run binary scan / view results | BLOCKED | Tenant has no BINARY entitlement (PR #40). Job ready for when it does. Fallback: Black Duck Binary Analysis or Black Duck SCA |
+| Run container scan / view results | BLOCKED | Tenant has no CONTAINER entitlement (PR #40). Fallback: Black Duck SCA container scan (`make demo-8`, passing on sca377) |
 | DAST: web app, API, schedule, policy, daily/weekly/day/time, off-peak | BLOCKED | Polaris DAST scans from the cloud and needs a reachable target. The app only runs locally (PLAN decision 2b) and exposing it needs a decision (see "Decisions needed"). The scheduling clicks can be filmed on the Test Scheduling policy screen without a run |
 
 ## 3. Test management
@@ -111,7 +115,7 @@ Org-level assignment and an organisation default Component policy affect everyon
 | Use case | Status | Source / notes |
 |---|---|---|
 | View tests / inspect a test | SEED | Seven test types across the projects |
-| Identify assessment/test type | SEED | SAST full, Rapid Static, SCA package, signature, binary, container |
+| Identify assessment/test type | SEED | SAST full, Rapid Static, SCA package, SCA signature |
 | Identify branch associated with test | SEED | |
 | View test status/results | READY | |
 | Trigger analysis through supported workflow | READY | GitHub Actions (`make scan-polaris`) |
@@ -155,7 +159,7 @@ Org-level assignment and an organisation default Component policy affect everyon
 |---|---|---|
 | Assign at organisation / application / project / branch level | UI | Hierarchy exists after seeding |
 | Inheritance org → application → project → branch | UI | Assign "Demo: Critical and High risk" at application level; show it on `demo/release-2.0` |
-| Override inherited policies; identify overriding entities | UI | Override on project `nasa-dashboard-binary` |
+| Override inherited policies; identify overriding entities | UI | Override on project `nasa-dashboard-signature` |
 | Reset inheritance at application / project / branch | UI | |
 | Default policy template for new branches, new default / non-default branches | UI | Show it applying by pushing a new branch: `make demo-1` creates one |
 
@@ -215,10 +219,10 @@ All VERIFY (UI and entitlement): AI vulnerability summary (use CVE-2026-40175 / 
 |---|---|---|
 | POL-01 Navigation and hierarchy | Yes after seed | `make polaris-seed`, labels |
 | POL-02 SCM onboarding and sync | Partly | Single-repo onboarding only; no bulk, no Secure Tunnel |
-| POL-03 SAST / Rapid Static | Yes after seed | Check compatibility warning appears |
+| POL-03 SAST / Rapid Static | Yes after seed | Rapid Static passed on PR #40 |
 | POL-04 SCA | Yes after seed | |
 | POL-05 DAST | No | Hosted target decision |
-| POL-06 Binary and container | Binary yes; container at risk | Container may fall back to Black Duck SCA |
+| POL-06 Binary and container | No in Polaris | No BINARY/CONTAINER entitlement; film with Black Duck SCA (`make demo-8`) or get the entitlement |
 | POL-07 Understanding and filtering findings | Yes | Fix-by filter needs the Issue policy |
 | POL-08 Issue triage | Yes | Triage approval needs org setting |
 | POL-09 Four policy types | Yes (UI) | Scheduling policy can be created, not proven by a run |
@@ -236,6 +240,7 @@ All VERIFY (UI and entitlement): AI vulnerability summary (use CVE-2026-40175 / 
 
 ## Decisions needed
 
-1. **DAST target (POL-05).** Options: skip DAST tomorrow; use a Polaris DAST demo tenant/target owned by someone else (ask the owner); or expose our app through a tunnel or small cloud host with an IP allowlist (cost and risk; the app is deliberately vulnerable). CLAUDE.md allows DAST only against the demo app we host.
-2. **Org-level policy clicks.** Is the Polaris organisation used by others? If yes, film org-level assignment and the default Component policy without saving.
-3. **Required check for a hard merge block.** Adding "Polaris policy gate" as a required check on `main` is a repo setting; turn it on only while filming.
+1. **Binary and container entitlements (POL-06).** Ask whoever administers the Polaris organisation whether BINARY and CONTAINER can be enabled; otherwise film POL-06 on Black Duck SCA.
+2. **DAST target (POL-05).** Options: skip DAST tomorrow; use a Polaris DAST demo tenant/target owned by someone else (ask the owner); or expose our app through a tunnel or small cloud host with an IP allowlist (cost and risk; the app is deliberately vulnerable). CLAUDE.md allows DAST only against the demo app we host.
+3. **Org-level policy clicks.** Is the Polaris organisation used by others? If yes, film org-level assignment and the default Component policy without saving.
+4. **Required check for a hard merge block.** Adding "Polaris policy gate" as a required check on `main` is a repo setting; turn it on only while filming.

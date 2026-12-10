@@ -54,8 +54,9 @@ Sources: "Projects can be associated with a single SCM Repository" (https://docs
 |---|---|---|---|
 | `jessy-nasa-dashboard` | `jessy-nasa-dashboard` | `polaris.yml` (SAST full + SCA package), `polaris-showcase.yml` rapid-sast and fix-pr, `polaris-policy-gate.yml` | `main` (default), `demo/release-2.0`, PR branches by their own name |
 | `jessy-nasa-dashboard` | `nasa-dashboard-signature` | `polaris-showcase.yml` signature | `main` |
-| `jessy-nasa-dashboard` | `nasa-dashboard-binary` | `polaris-showcase.yml` binary | `main` |
-| `jessy-nasa-dashboard` | `nasa-dashboard-container` | `polaris-showcase.yml` container | `main` |
+| `jessy-nasa-dashboard` | `nasa-dashboard-binary` | `polaris-showcase.yml` binary (no entitlement yet) | `main` |
+| `jessy-nasa-dashboard` | `nasa-dashboard-container` | `polaris-showcase.yml` container (no entitlement yet) | `main` |
+| `jessy-nasa-dashboard` | `nasa-dashboard-polyglot` | `polaris-showcase.yml` build-required (fails on purpose) | `main` |
 | `jessy-mission-telemetry` | `mission-telemetry-utils` | `polaris-showcase.yml` companion-project (`package/`) | `main` |
 
 PR scans before 2026-12-10 used `github.ref_name`, so Polaris holds branches named `<n>/merge` (for example `39/merge`). They are leftovers; delete them in Polaris if they clutter a demo.
