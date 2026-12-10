@@ -204,7 +204,7 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 ### Next (Jessy, in Coverity Connect and GitHub)
 1. Create a CI user (not `admin`), Committer on project `nasa-dashboard`; password to Keeper as `demo-env-coverity-passphrase`.
 2. Create project `nasa-dashboard` and stream `nasa-dashboard-main`.
-3. Set GitHub secrets `COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSPHRASE`.
+3. Set GitHub secrets `COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSWORD`. Done 2026-12-10, together with the CI user.
 4. Then `make demo-7` and record the real findings in Stage 7.
 - Then SRM (Stages 3 and 13).
 

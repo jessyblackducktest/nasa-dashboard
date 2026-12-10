@@ -130,7 +130,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - One-time setup (Jessy, in Coverity Connect):
   1. Create a CI user (not `admin`) and give it the Committer role on project `nasa-dashboard`. Store its password in Keeper as `demo-env-coverity-passphrase`.
   2. Create project `nasa-dashboard` with stream `nasa-dashboard-main` (language Python). The action does not create them.
-  3. Add GitHub secrets `COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSPHRASE` (`docs/NAMING.md`).
+  3. Add GitHub secrets `COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSWORD` (`docs/NAMING.md`).
 - Steps:
   1. `make demo-7` (or `ARGS=--dry-run` first). It runs `coverity.yml` on `main`.
   2. Open the run, then Coverity Connect, project `nasa-dashboard`, stream `nasa-dashboard-main`, view Outstanding Issues.

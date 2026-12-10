@@ -35,10 +35,10 @@ jobs:
         env:
           COVERITY_URL: ${{ secrets.COVERITY_URL }}
           HAVE_USER: ${{ secrets.COVERITY_USER != '' }}
-          HAVE_PASS: ${{ secrets.COVERITY_PASSPHRASE != '' }}
+          HAVE_PASS: ${{ secrets.COVERITY_PASSWORD != '' }}
         run: |
           if [ -z "$COVERITY_URL" ] || [ "$HAVE_USER" != "true" ] || [ "$HAVE_PASS" != "true" ]; then
-            echo "::warning title=Coverity preflight::COVERITY_URL, COVERITY_USER or COVERITY_PASSPHRASE is not set, so the scan is skipped (docs/NAMING.md)."
+            echo "::warning title=Coverity preflight::COVERITY_URL, COVERITY_USER or COVERITY_PASSWORD is not set, so the scan is skipped (docs/NAMING.md)."
             echo "reachable=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # Coverity Connect redirects / to /login/login.htm when it is up.
@@ -55,9 +55,8 @@ jobs:
         with:
           coverity_url: ${{ secrets.COVERITY_URL }}
           coverity_user: ${{ secrets.COVERITY_USER }}
-          # v2.12.0 marks coverity_passphrase deprecated in favour of
-          # coverity_password; the secret keeps the doc examples' name.
-          coverity_password: ${{ secrets.COVERITY_PASSPHRASE }}
+          # v2.12.0 marks coverity_passphrase deprecated in favour of coverity_password.
+          coverity_password: ${{ secrets.COVERITY_PASSWORD }}
           coverity_project_name: nasa-dashboard
           coverity_stream_name: nasa-dashboard-main
           coverity_policy_view: Outstanding Issues
