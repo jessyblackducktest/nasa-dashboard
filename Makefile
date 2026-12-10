@@ -89,7 +89,7 @@ demo-18: ## Stage 18: Polaris SCA Fix PRs on main (MAX=2, GUIDANCE=SHORT_TERM,LO
 polaris-seed: ## Seed Polaris for the use-case videos: showcase scans on main + demo/release-2.0 branch
 	@bash scenarios/polaris-seed.sh $(ARGS)
 
-scan-polaris-showcase: ## Run one Polaris Showcase scan (SCAN=all|rapid-sast|companion-project|signature|binary|container) on this branch
+scan-polaris-showcase: ## Run one Polaris Showcase scan (SCAN=all|rapid-sast|companion-project|signature|build-required|binary|container) on this branch
 	gh workflow run polaris-showcase.yml --ref "$(shell git branch --show-current)" -f scan=$(or $(SCAN),all)
 
 reset-1: ## Reset Stage 1: delete demo/stage-1-* branches

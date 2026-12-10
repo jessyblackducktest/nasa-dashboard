@@ -13,6 +13,11 @@ name: Polaris Showcase
 #     nasa-dashboard-signature   SCA signature + package scan of the repo
 #     nasa-dashboard-binary      SCA binary scan of a zip of old Java jars
 #     nasa-dashboard-container   SCA container scan of the Dockerfile image
+#     nasa-dashboard-polyglot    SAST of Java + Go with no build: fails on purpose
+#                                to show Polaris's build-required guidance
+# Binary and container need Polaris BINARY / CONTAINER entitlements, which this
+# tenant lacked on 2026-12-10 ("No active concurrent entitlement"); both jobs
+# warn instead of failing until the entitlement exists.
 #   application jessy-mission-telemetry (a second application for portfolio views)
 #     mission-telemetry-utils    package/ (JavaScript), SAST + SCA package
 # Inputs checked against black-duck-security-scan v2.12.0 action.yml and the
@@ -25,7 +30,7 @@ on:
         description: "Which showcase scan to run (fix-pr opens real PRs, so it is never part of 'all')"
         type: choice
         default: all
-        options: [all, rapid-sast, companion-project, signature, binary, container, fix-pr]
+        options: [all, rapid-sast, companion-project, signature, build-required, binary, container, fix-pr]
       fixpr_max_count:
         description: "Fix PR: maximum PRs per branch"
         type: string
@@ -103,6 +108,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Install Python dependencies for package analysis
+        run: |
+          sudo apt-get update && sudo apt-get install -y libxml2-dev libxslt1-dev
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          echo "DETECT_PYTHON_PATH=$(which python)" >> "$GITHUB_ENV"
       - name: Put OSS source on disk for signature matching
         working-directory: package
         run: npm install --ignore-scripts --no-audit --no-fund
@@ -121,6 +135,41 @@ jobs:
           polaris_branch_parent_name: main
           mark_build_status: success
           github_token: ${{ secrets.GITHUB_TOKEN }}
+
+  build-required:
+    # Java and Go with no build file, from test-data/polyglot/. Coverity cannot
+    # capture compiled languages buildless, so the SAST test fails with
+    # "Build capture is required ... compiled languages: Go, Java": the Polaris
+    # build-required guidance and compatibility warning shot. Kept out of the
+    # main project so its SAST keeps working. Warns, never fails the run.
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'build-required'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the compiled-language samples
+        run: |
+          mkdir -p polyglot/src/main/java/com/nasa/dashboard polyglot/cmd/telemetry
+          cp test-data/polyglot/MissionLookup.java.txt polyglot/src/main/java/com/nasa/dashboard/MissionLookup.java
+          cp test-data/polyglot/telemetry_proxy.go.txt polyglot/cmd/telemetry/main.go
+          cp src/vulnerable/javascript/mission_search.js polyglot/
+          cp src/vulnerable/sql_injection.py polyglot/
+      - name: Polaris SAST without a build
+        id: scan
+        continue-on-error: true
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: nasa-dashboard-polyglot
+          polaris_assessment_types: "SAST"
+          project_directory: polyglot
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Expected result
+        if: steps.scan.outcome == 'failure'
+        run: echo "::warning::Expected - Polaris needs a build for Java and Go (build-required guidance). See project nasa-dashboard-polyglot in Polaris."
 
   binary:
     # A zip of old Java jars from Maven Central: Log4Shell (log4j-core 2.14.1),
@@ -145,6 +194,8 @@ jobs:
           zip -q "$RUNNER_TEMP/nasa-dashboard-binary.zip" ./*.jar
           ls -l "$RUNNER_TEMP/nasa-dashboard-binary.zip"
       - name: Polaris SCA binary
+        id: scan
+        continue-on-error: true
         uses: blackduck-inc/black-duck-security-scan@v2.12.0
         with:
           polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
@@ -157,11 +208,14 @@ jobs:
           polaris_branch_name: ${{ github.head_ref || github.ref_name }}
           mark_build_status: success
           github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Report a binary scan failure as a warning
+        if: steps.scan.outcome == 'failure'
+        run: echo "::warning::Polaris binary scan failed. 'No active concurrent entitlement found for assessmentType BINARY' means the tenant lacks the BINARY entitlement."
 
   container:
-    # Polaris returned HTTP 400 for container scans before (CLAUDE.md); this
-    # retries in its own project. A failure is a warning, not a red run; the
-    # Black Duck SCA container scan (container-scan.yml) is the fallback.
+    # Polaris returned HTTP 400 for container scans before (CLAUDE.md); the
+    # 2026-12-10 run showed why: no CONTAINER entitlement in the tenant. A
+    # failure is a warning; container-scan.yml (Black Duck SCA) is the fallback.
     if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'container'
     runs-on: ubuntu-24.04
     steps:
@@ -188,7 +242,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Report a container scan failure as a warning
         if: steps.scan.outcome == 'failure'
-        run: echo "::warning::Polaris container scan failed (see the step log; HTTP 400 means the tenant rejects container scans). Use make demo-8 (Black Duck SCA) instead."
+        run: echo "::warning::Polaris container scan failed (see the step log; 'No active concurrent entitlement ... CONTAINER' means the tenant lacks the entitlement). Use make demo-8 (Black Duck SCA) instead."
 
   fix-pr:
     # Opens real Fix PRs on this repo for vulnerable direct dependencies.
