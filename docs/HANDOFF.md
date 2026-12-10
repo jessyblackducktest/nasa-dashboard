@@ -189,3 +189,28 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Next
 - Stage 2 Polaris PR comment; then Session 4 (Coverity + SRM), which needs the instance decision.
+
+## Session 4: Coverity (2026-12-10)
+
+### Done
+- **Decision (Jessy, 2026-12-10): Coverity on the sca377 POC host**, `https://coverity377.poc.blackduck.com` (answers with the Coverity Connect sign-in). Also found `seeker377.poc.blackduck.com` (HTTP 200). SRM is not on the host (`srm377` redirects away).
+- OneDrive had renamed `scenarios/` to `scenarios 2/` (sync conflict); the contents matched git byte for byte, so I renamed it back.
+- `.github/workflows/coverity.yml`: Black Duck Security Scan action v2 with Coverity; project `nasa-dashboard`, stream `nasa-dashboard-main`; full scan on push to `main`, preview plus PR comments (High/Medium) on PRs; `mark_build_status: success`; Bridge logs uploaded. Skips with a warning until the secrets exist or when the host is down. Inputs checked against v2.12.0 `action.yml` and the Black Duck doc page "Using the Black Duck Security Scan Action with Coverity".
+- `make demo-7` / `scenarios/stage-07-coverity.sh` (main only) and `make scan-coverity`. SCENARIOS Stage 7 written. NAMING, ENVIRONMENTS and `.env.example` updated.
+
+### Not run
+- No Coverity scan yet: secrets, CI user, project and stream don't exist.
+
+### Next (Jessy, in Coverity Connect and GitHub)
+1. Create a CI user (not `admin`), Committer on project `nasa-dashboard`; password to Keeper as `demo-env-coverity-passphrase`.
+2. Create project `nasa-dashboard` and stream `nasa-dashboard-main`.
+3. Set GitHub secrets `COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSPHRASE`.
+4. Then `make demo-7` and record the real findings in Stage 7.
+- Then SRM (Stages 3 and 13).
+
+### Blockers
+- SRM: only the shared `srm.demo.blackduck.com` exists; needs an API key and Jessy's OK before anything is created there.
+
+### Decisions needed
+- SRM: use the shared `srm.demo.blackduck.com` (ask its owners for a project) or leave SRM until a host of our own is available.
+- The Coverity admin password was pasted in chat on 2026-12-10. It wasn't used or stored, but it should be changed.

@@ -18,7 +18,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 | 4 | Exception and Jira ticket | 1 | Polaris, Jira (`blackduck-polaris.atlassian.net`) | Guided: `make demo-4` (read-only) |
 | 5 | Signal agentic fix with test verification | AI | Signal, Code Sight, `unit-tests` job | Unblocked: `tests/` has 16 mocked tests that pass before and after a fix |
 | 6 | SBOM / VEX before and after; SBOM blast radius (Use Case 3) | 1 | Black Duck SCA + MCP | Scripted: `make demo-6`, `make seed-6`, `make reset-6` |
-| 7 | Coverity SAST via Bridge CLI (SQL injection / hardcoded secret) | 1 | Coverity | Not built (Session 4) |
+| 7 | Coverity SAST via Bridge CLI (SQL injection / hardcoded secret) | 1 | Coverity | Built, not run (waits for Coverity secrets and stream) |
 | 8 | Container scan of the EOL base image | 1 | Black Duck SCA container scan | Scripted: `make demo-8`; passing on sca377 since 2026-12-09 |
 | 9 | IaC scan of the Helm chart | 1 | Black Duck SCA IaC scan | Scripted: `make demo-9`; passing on sca377 since 2026-12-09 |
 | 10 | Shift left: Code Sight finds the same SCA issue in the IDE | AI | Code Sight | Config only; mind UD-16633 |
@@ -125,10 +125,25 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 ## Stage 7: Coverity SAST via Bridge CLI
 
 - Goal: show Coverity finding the SQL injection and the hardcoded secret.
-- Tool / instance: Coverity Connect (the sca377 host's Coverity or `coverity.demo.blackduck.com`, decided in Session 4).
-- Seed data: `src/vulnerable/sql_injection.py`, `src/secrets/hardcoded_secret.py`.
-- Steps / Expected result / Reset: Session 4.
-- Known issues: the Coverity stream must exist before a scan (PLAN 2c).
+- Tool / instance: Coverity Connect on the sca377 POC host, `https://coverity377.poc.blackduck.com` (decided 2026-12-10). Workflow `.github/workflows/coverity.yml` (Black Duck Security Scan action v2, Bridge CLI with the Coverity thin client).
+- Seed data: `src/vulnerable/sql_injection.py`, `src/secrets/hardcoded_secret.py` (and the other files in `src/vulnerable/`).
+- One-time setup (Jessy, in Coverity Connect):
+  1. Create a CI user (not `admin`) and give it the Committer role on project `nasa-dashboard`. Store its password in Keeper as `demo-env-coverity-passphrase`.
+  2. Create project `nasa-dashboard` with stream `nasa-dashboard-main` (language Python). The action does not create them.
+  3. Add GitHub secrets `COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSPHRASE` (`docs/NAMING.md`).
+- Steps:
+  1. `make demo-7` (or `ARGS=--dry-run` first). It runs `coverity.yml` on `main`.
+  2. Open the run, then Coverity Connect, project `nasa-dashboard`, stream `nasa-dashboard-main`, view Outstanding Issues.
+  3. Show the SQL injection in `sql_injection.py` and the hardcoded credential in `hardcoded_secret.py`, with the data-flow trace.
+  4. Optional PR beat: a PR to `main` runs a preview scan and comments on new High/Medium issues (needs a full scan on `main` first).
+- Expected result: a new snapshot in `nasa-dashboard-main` with SQL injection and hardcoded-credential findings. Not yet seen live: record the real checker names and counts after the first run.
+- Reset: none; each run adds a snapshot and the issue list stays the same. Triage changes made during a demo stay on the server: undo them in the UI.
+- Known issues:
+  - The project and stream must exist before a scan (PLAN 2c; the Coverity action doc says the same).
+  - The workflow skips with a warning until the secrets exist or when the POC host is down.
+  - Python is scanned without a build command (no `coverity_build_command`); the doc doesn't cover interpreted languages, so check on the first run that files were captured.
+  - Only `main` commits to the stream; `make demo-7` doesn't take a ref, so a branch can't overwrite main's results.
+  - The POC host ends on 2026-12-31; the fallback is `coverity.demo.blackduck.com` (shared, ask before creating a stream there).
 
 ## Stage 8: Container scan of the EOL base image
 
