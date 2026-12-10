@@ -189,3 +189,24 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Next
 - Stage 2 Polaris PR comment; then Session 4 (Coverity + SRM), which needs the instance decision.
+
+## Session 5 prep: Polaris use-case coverage for the video shoot (2026-12-10)
+
+### Done
+- `docs/POLARIS-USECASES.md`: every atomic use case from Jessy's Polaris checklist mapped to READY / SEED / UI / VERIFY / BLOCKED, the policies to create, a night-before run order and the POL-01..20 bundle readiness.
+- `polaris-showcase.yml` (dispatch only; runs on PRs that change it): Rapid Static, SCA signature, SCA binary, SCA container, second application `jessy-mission-telemetry` (`package/`), SCA Fix PR. Inputs checked against action v2.12.0 source and the Bridge CLI Polaris docs (`SAST_RAPID` needs location `local`).
+- `polaris-policy-gate.yml` + Stage 17 (`make demo-17`, `demo-17-fix`, `reset-17`); Stage 18 (`make demo-18`); `make polaris-seed` (showcase on `main` + non-default branch `demo/release-2.0`).
+- Intentional JS, Java (no build file on purpose) and Go flaws under `src/vulnerable/`.
+- `polaris.yml`: PR scans were stored in Polaris as branch `<n>/merge` (PR #39 log). Now `head_ref` with base branch as parent. Likely cause of Stage 2's missing PR comment.
+
+### Not run
+- No showcase, gate or Fix PR run has completed yet; the PR for this branch triggers the showcase jobs (except fix-pr) as the first check. The Polaris tenant was not inspected (no Polaris token on this Mac).
+
+### Next
+- Merge, `make polaris-seed`, create the four policies, rehearse Stage 17 and `make demo-2` (PR comment fix).
+
+### Blockers
+- DAST (no reachable hosted target), Secure Tunnel and bulk SCM onboarding (no on-prem SCM, one-account GitHub), Azure Boards (no ADO org), Polaris MCP (Stage 16 not set up).
+
+### Decisions needed
+- DAST target for POL-05; whether org-level policy changes are safe in this Polaris organisation; required check on `main` while filming Stage 17.

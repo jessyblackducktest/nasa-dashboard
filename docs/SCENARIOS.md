@@ -28,6 +28,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 | 14 | Compliance reporting (NIST, SOC 2, CWE Top 25) | 3 | SRM / Polaris | Not built |
 | 15 | Defensics protocol fuzzing into SRM | 3 | Defensics | Placeholder: out of v1 (PLAN decision 3) |
 | 16 | Polaris Issue MCP: Claude queries Polaris findings in plain language | AI | Polaris Issue MCP, Claude | Not built (Session 5); source: Polaris MCP video scripts |
+| 17 | Policy enforcement in CI/CD: PR fails the Polaris policy gate, fix, re-run passes | 1 | Polaris | Scripted: `make demo-17`, `make demo-17-fix`, `make reset-17`; needs the PR gate policy in Polaris |
+| 18 | Polaris SCA Fix PR (max count, short/long-term upgrade guidance) | 1 | Polaris | Scripted: `make demo-18`; first live run pending |
 
 ## Scenario template
 
@@ -66,6 +68,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Known issues:
   - Polaris Fix PRs (the `BDPR-*` PRs from August) open against `main` on their own schedule and are not part of this script; close them by hand if they appear during a demo.
   - Never merge a demo PR. If one is merged by mistake, revert the merge commit.
+  - **Likely cause found (2026-12-10):** `polaris.yml` sent `github.ref_name` as the Polaris branch, which on PRs is `<n>/merge` (PR #39's log: `polaris.branch.name = 39/merge`), so Polaris never saw the PR's own branch. It now sends `github.head_ref` and the base branch as parent. Re-run `make demo-2` to confirm.
   - **No Polaris PR comment yet (live pass 2026-12-09, PRs #35–#37).** The PR-comment step ran with `CRITICAL,HIGH,MEDIUM` but logged "Could not find sast issues for changes in the current branch", even after the flaw was changed to read its file name from `flask.request`. Next: check in the Polaris UI whether the PR branch's SAST test found CWE-22 in `src/vulnerable/demo_pr_path_traversal.py`. If it did, the problem is how Polaris matches "changes in the branch"; if not, pick a flaw Polaris already reports on `main` (for example the `pickle` or `yaml.load` patterns).
 
 ## Stage 3: Triage and policy
@@ -191,4 +194,24 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Known issues:
   - UD-17215: a bad or stale Polaris token in the Claude plugin gives an unclear error. Check the token first (`docs/RUNBOOK.md`).
   - Before Session 5, verify the MCP package name, version and config keys against current docs. `@black-duck/mcp-server` is an internal Artifactory build (PLAN 2), and the `docs/NAMING.md` rows for it are unverified.
+
+## Stage 17: Policy enforcement in CI/CD
+
+- Goal: show Polaris policy deciding a build: a PR adds a vulnerable dependency, the policy gate fails, the developer upgrades, the gate passes.
+- Tool / instance: `polaris-policy-gate.yml` (the only Polaris job without `mark_build_status: success`) on `https://polaris.blackduck.com`, project `jessy-nasa-dashboard`. It runs only for `demo/stage-17-*` PRs or by hand.
+- Seed data: PyJWT 1.7.1 (CVE-2022-29217) added to `requirements.txt` on the demo branch; the fix is PyJWT 2.10.1. Polaris needs a Pull/Merge Request policy that breaks the build on new High+ issues (or a Component policy on PyJWT below 2.4.0), assigned to the project: `docs/POLARIS-USECASES.md`, "Policies to create".
+- Steps: `make demo-17` opens the PR. Show the failed "Polaris policy gate" check and the Polaris PR comment. `make demo-17-fix` pushes the upgrade to the same PR; show the re-run passing. Optional hard block: add "Polaris policy gate" as a required check on `main` while filming.
+- Expected result: first gate run fails on the policy; after the fix it passes. Other checks stay green throughout.
+- Reset (`make reset-17`): closes the PR and deletes `demo/stage-17-*` branches. Remove the required check if you added it.
+- Known issues: not run live yet. If the gate passes on the first run, the policy is missing, not assigned, or has no break-the-build action. Merging the fixed PR adds PyJWT 2.10.1 to `main`.
+
+## Stage 18: Polaris SCA Fix PR
+
+- Goal: Polaris opens pull requests that upgrade vulnerable direct dependencies, honouring the max-PR count and upgrade guidance.
+- Tool / instance: `polaris-showcase.yml` job `fix-pr` (action inputs `polaris_fixpr_enabled`, `polaris_fixpr_maxCount`, `polaris_fixpr_useUpgradeGuidance`, `polaris_fixpr_filter_severities`), project `jessy-nasa-dashboard`, branch `main`.
+- Seed data: the pinned-old `requirements.txt` (requests 2.25.1, urllib3 1.26.5, PyYAML 5.3.1, ...).
+- Steps: `make demo-18` (defaults `MAX=2`, `GUIDANCE=SHORT_TERM,LONG_TERM`); `make demo-18 MAX=1 GUIDANCE=LONG_TERM` to show the settings. Open the created PRs in GitHub and the resolved issues in Polaris.
+- Expected result: up to MAX PRs from Polaris branches against `main`, each bumping one dependency to the recommended version.
+- Reset: close the Fix PRs and delete their branches by hand (they are not `demo/` branches, so `make reset` leaves them alone). Never merge them: the old pins are intentional.
+- Known issues: not run live yet; Fix PR support for PyPI in Polaris is unverified. Fix PRs from the Polaris UI (component page, bulk action, Component policy) need the GitHub SCM integration connected to this repo.
 

@@ -48,6 +48,18 @@ A newer scan of the same version replaces the older one, so `ci-branch` shows wh
 Black Duck lets only one project claim a given SCM repository. `nasa-dashboard` holds `https://github.com/jessyblackducktest/nasa-dashboard`, so `blackduck-sca.yml` sets `DETECT_EXCLUDED_DETECTOR_TYPES=GIT` (property `detect.excluded.detector.types`). Without it the source scan fails with HTTP 412 "SCM repository must be unique across all BlackDuck projects". Tested on sca377 2026-12-09: the scan passed with it.
 Sources: "Projects can be associated with a single SCM Repository" (https://docs.blackduck.com/r/blackduck/latest/black-duck-documentation/updating-project-settings.html); package-manager scans from Detect 8+ fill in the project's repository URL when SCM integration is on (Black Duck SCA 2024.1.0 release notes, https://docs.blackduck.com/r/blackduck/latest/black-duck-documentation/new-and-changed-features.html).
 
+## Polaris applications and projects (added 2026-12-10)
+
+| Application | Project | Written by | Branches |
+|---|---|---|---|
+| `jessy-nasa-dashboard` | `jessy-nasa-dashboard` | `polaris.yml` (SAST full + SCA package), `polaris-showcase.yml` rapid-sast and fix-pr, `polaris-policy-gate.yml` | `main` (default), `demo/release-2.0`, PR branches by their own name |
+| `jessy-nasa-dashboard` | `nasa-dashboard-signature` | `polaris-showcase.yml` signature | `main` |
+| `jessy-nasa-dashboard` | `nasa-dashboard-binary` | `polaris-showcase.yml` binary | `main` |
+| `jessy-nasa-dashboard` | `nasa-dashboard-container` | `polaris-showcase.yml` container | `main` |
+| `jessy-mission-telemetry` | `mission-telemetry-utils` | `polaris-showcase.yml` companion-project (`package/`) | `main` |
+
+PR scans before 2026-12-10 used `github.ref_name`, so Polaris holds branches named `<n>/merge` (for example `39/merge`). They are leftovers; delete them in Polaris if they clutter a demo.
+
 ## Scan settings used in CI (verified 2026-12-09)
 
 | Setting | Value | Source |
