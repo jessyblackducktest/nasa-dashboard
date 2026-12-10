@@ -11,7 +11,7 @@ REQUIRED_ENV := POLARIS_SERVER_URL POLARIS_ACCESS_TOKEN
 OPTIONAL_ENV := BLACKDUCKSCA_URL BLACKDUCKSCA_TOKEN NASA_API_KEY
 
 .DEFAULT_GOAL := help
-.PHONY: help health setup test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-8 demo-9 cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
+.PHONY: help health setup test check-names run lint-workflows reset reset-1 reset-2 reset-6 demo-1 demo-2 demo-4 demo-6 seed-6 demo-7 demo-8 demo-9 cluster-up deploy cluster-down scan-polaris scan-sca scan-container scan-iac scan-coverity scan-signal
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -70,6 +70,9 @@ demo-6: ## Stage 6: check sca377 is ready for the SBOM blast-radius demo (read-o
 seed-6: ## Stage 6: set the runbook's remediation-status spread on sca377
 	@bash scenarios/stage-06-seed.sh $(ARGS)
 
+demo-7: ## Stage 7: Coverity SAST scan of main on coverity377
+	@bash scenarios/stage-07-coverity.sh $(ARGS)
+
 demo-8: ## Stage 8: container scan of the EOL base image (REF=main)
 	@bash scenarios/stage-08-container.sh $(or $(REF),main) $(ARGS)
 
@@ -112,8 +115,8 @@ scan-container: ## Run the container scan workflow on this branch
 scan-iac: ## Run the IaC scan workflow on this branch
 	gh workflow run iac-scan.yml --ref "$(shell git branch --show-current)"
 
-scan-coverity: ## Coverity via Bridge CLI (TODO Session 4)
-	@echo "scan-coverity: not implemented yet (Session 4)"
+scan-coverity: ## Run the Coverity workflow on main (commits to stream nasa-dashboard-main)
+	gh workflow run coverity.yml --ref main
 
 scan-signal: ## Signal via Bridge CLI --stage signal (TODO Session 5)
 	@echo "scan-signal: not implemented yet (Session 5)"
