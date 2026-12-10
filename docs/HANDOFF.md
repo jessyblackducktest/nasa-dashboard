@@ -204,6 +204,9 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - Binary and container: "No active concurrent entitlement found for assessmentType: BINARY / CONTAINER". The tenant isn't licensed; this also explains the old container HTTP 400. Both jobs now warn instead of failing.
 - Java and Go in the repo made the main full-SAST test fail (Coverity needs a build for compiled languages); moved to `.txt` fixtures and a separate project.
 
+- Second run (after the fixes): all checks green. `nasa-dashboard-polyglot` shows the build-required error as intended; signature now resolves pip packages.
+- PR comments: branch name now correct (`session-5-polaris-usecases`, parent `main`), yet still "Could not find sast/sca issues for changes in the current branch". Unsolved.
+
 ### Not run
 - Policy gate and Fix PR (dispatch/PR only). The Polaris tenant was not inspected (no Polaris token on this Mac).
 

@@ -27,7 +27,7 @@ Status: 2026-12-10, written the night before the Polaris video shoot. Maps every
 | `make polaris-seed` | Runs every showcase scan on `main`, creates non-default branch `demo/release-2.0` (parent `main`) and scans it |
 | `src/vulnerable/javascript/mission_search.js` | JavaScript flaws in the main project (XSS, eval, command injection, prototype pollution); buildless, so main SAST keeps working |
 | `test-data/polyglot/*.txt` + showcase job `build-required` | Java and Go with no build, scanned as project `nasa-dashboard-polyglot`. Polaris fails that test with its build-required message on purpose |
-| `polaris.yml` fix | PR scans were recorded in Polaris as branch `<n>/merge` (seen in the PR #39 run log). Now they use the PR's branch name and pass `main` as parent. Likely cause of Stage 2's missing PR comment |
+| `polaris.yml` fix | PR scans were recorded in Polaris as branch `<n>/merge` (PR #39 log). Now they use the PR's branch name with `main` as parent (confirmed on PR #40). This did not bring PR comments back |
 
 Polaris layout after seeding:
 
@@ -83,7 +83,7 @@ Org-level assignment and an organisation default Component policy affect everyon
 | Keep applications/branches synchronized | VERIFY | Same integration |
 | Trigger scans from SCM events | VERIFY | SCM-onboarded project only; CI-driven equivalent is READY (push to `main`) |
 | Trigger scanning on a pull request | READY | `make demo-2` or `make demo-17` |
-| Surface scan results as PR comments | VERIFY | Failed on 2026-12-09 (Stage 2). The branch-name fix above should resolve it; rehearse `make demo-2` |
+| Surface scan results as PR comments | BLOCKED (unsolved) | Still none on PR #40 after the branch-name fix: Polaris logs "Could not find sast issues for changes in the current branch" although the PR adds four JS flaws. Next: open the `session-5-polaris-usecases` branch in Polaris and check whether `mission_search.js` issues show as new vs `main`; raise with Polaris support if they do. For filming, show the issues on the PR branch in Polaris instead |
 | Secure Tunnel: onboard on-prem SCM, keep connectivity, monitor, discover | BLOCKED | Needs an on-prem SCM (GitLab, Bitbucket Server or Azure DevOps Server) and the tunnel agent. Not buildable by tomorrow |
 
 ## 2. Testing / scanning
