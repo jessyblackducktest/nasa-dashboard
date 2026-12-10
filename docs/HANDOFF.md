@@ -172,3 +172,20 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - **To do (Jessy, on sca377):** delete the old CI versions in `nasa-dashboard` to free the cap: `ci-main`, `ci-session-2-ci-scans`, `ci-session-3-scenarios`, `ci-container-main`, `ci-container-session-2-ci-scans`, `ci-container-session-3-scenarios`, `ci-container-demo/stage-2-20261209-220538`, `ci-iac-main`, `ci-iac-session-2-ci-scans`. Keep `claude/astrology-natal-chart` unless you no longer need it. That leaves room to re-seed 1.2.3 and 2.0.0 for Stage 6.
 - **First `nasa-dashboard-ci` scan (2026-12-09):** failed with HTTP 412 "SCM repository must be unique across all BlackDuck projects", because `nasa-dashboard` holds the repo URL. Fixed by excluding Detect's Git detector in `blackduck-sca.yml` (`DETECT_EXCLUDED_DETECTOR_TYPES=GIT`); the next run passed and created the project. Container and IaC scans never send the repo, so they need no change.
 - **Done (Jessy, 2026-12-09):** deleted the nine old `ci-*` versions from `nasa-dashboard` on sca377; only `claude/astrology-natal-chart` remains (checked with the SCA MCP), so 9 of 10 version slots are free for the Stage 6 re-seed.
+
+## Stage 6 re-seed on sca377 (2026-12-10)
+
+### Done
+- Re-seeded the Use Case 3 data with the SCA MCP `scan` tool (Jessy approved the plan): `nasa-dashboard` 1.2.3 and 2.0.0 from the CycloneDX SBOMs (19 components each), and new project `mission-telemetry-utils` 2.1.4 from `package/` with a generated lockfile (5 components, `follow-redirects` 1.16.0 via axios).
+- Verified: CVE-2026-40175 / BDSA-2026-6870 (axios 0.21.0, Critical 9.3) is present with status NEW in all three versions; the backup CVE-2022-0235 too. axios component IDs match the runbook.
+- Runbook table updated with the new version IDs and today's counts; SCENARIOS Stage 6 has the re-seed procedure; `sbomb/SBOM_nasa-dashboard_2.0.0_CycloneDX16.cdx.json` added.
+
+### Not run
+- `make demo-6` itself (needs `BLACKDUCKSCA_URL`/`BLACKDUCKSCA_TOKEN` in a local `.env`); I checked the same things through the MCP instead.
+
+### Known issues found
+- The MCP `scan` call hung 31 minutes on the first import although the server finished it in 3 seconds; afterwards the MCP returned 401 and "Could not connect" until reconnected with `/mcp`. The token itself was valid (sign-in returned 200).
+- Black Duck names CycloneDX code locations after the SBOM metadata, not the name passed in.
+
+### Next
+- Stage 2 Polaris PR comment; then Session 4 (Coverity + SRM), which needs the instance decision.
