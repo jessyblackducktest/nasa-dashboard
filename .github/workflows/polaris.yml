@@ -56,7 +56,13 @@ jobs:
           polaris_application_name: "jessy-nasa-dashboard"
           polaris_project_name: "jessy-nasa-dashboard"
           polaris_assessment_types: "SAST,SCA"
-          polaris_branch_name: ${{ github.ref_name }}
+          # On PRs github.ref_name is "<n>/merge"; use the PR's own branch name
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          # On PRs, tell Polaris which branch this one came from, so it can
+          # compare "new in this PR" issues (PR comments, PR policies). Empty on
+          # pushes, which the action ignores. Candidate fix for Stage 2's missing
+          # PR comment (docs/SCENARIOS.md).
+          polaris_branch_parent_name: ${{ github.base_ref }}
           polaris_prComment_enabled: true
           # Default is High and Critical only; Stage 2's demo flaw can land at Medium
           polaris_prComment_severities: "CRITICAL,HIGH,MEDIUM"
