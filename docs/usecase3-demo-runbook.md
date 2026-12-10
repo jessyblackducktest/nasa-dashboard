@@ -11,9 +11,11 @@
 
 | Project | Version | Components | Vulns (C/H/M/L) | project_id / version_id |
 |---|---|---|---|---|
-| `nasa-dashboard` | 1.2.3 | 19 | 2 / 43 / 39 / 34 | `c1c0ed75-f090-4242-be9e-691541ff7a87` / `a3b5d62b-b221-434e-8d7f-b048698ed57f` |
-| `nasa-dashboard` | 2.0.0 | 19 | 2 / 43 / 39 / 34 | `c1c0ed75-f090-4242-be9e-691541ff7a87` / `2803eb00-88a4-42de-9678-ba4d927ed138` |
-| `mission-telemetry-utils` | 2.1.4 | 5 | 2 / 20 / 14 / 12 | `72307bd9-9050-43f5-8227-87f85867c231` / `ae1fc141-5e7a-4358-8800-2bc9f95d45ce` |
+| `nasa-dashboard` | 1.2.3 | 19 | 2 / 65 / 47 / 36 | `c1c0ed75-f090-4242-be9e-691541ff7a87` / `75fa3440-7450-4448-9dae-8535447b9b1d` |
+| `nasa-dashboard` | 2.0.0 | 19 | 2 / 65 / 47 / 36 | `c1c0ed75-f090-4242-be9e-691541ff7a87` / `a9504838-1537-4a8c-8dfb-fd3eefe7d4cb` |
+| `mission-telemetry-utils` | 2.1.4 | 5 | 2 / 21 / 14 / 11 | `ef239c7d-b54a-4501-aacb-2aeb75a2df57` / `7d5ec597-0889-4a68-b1ed-fed58e9ad260` |
+
+Re-seeded on 2026-12-10 after the original versions were found missing (IDs and counts above are from the re-seed; counts are higher than in September because the KnowledgeBase has added vulnerabilities). How to re-seed: `docs/SCENARIOS.md`, Stage 6.
 
 - `nasa-dashboard` versions come from scanning the repo `requirements.txt` (flat list of 19 direct deps: Flask, Werkzeug, Jinja2, Pillow, lxml, cryptography, gunicorn, PyYAML, urllib3, certifi, requests, setuptools, wheel, python-dotenv, pyswisseph, axios, lodash, minimist, node-fetch).
 - `mission-telemetry-utils` comes from scanning `package/` with a generated `package-lock.json`, so the BOM resolves **`follow-redirects@1.16.0` as a transitive dependency of `axios`**.
