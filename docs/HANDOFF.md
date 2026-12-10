@@ -128,3 +128,47 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - Next (Jessy, changes a project in sca377): in sca377 open project `nasa-dashboard` > Settings and change its repository URL to `https://github.com/jessyblackducktest/nasa-dashboard`, then delete the ERROR code location `nasa-dashboard/ci-session-2-ci-scans bdio` and re-run the Black Duck SCA Scan check on PR #33.
 - **Fixed (2026-12-09):** Jessy updated the `nasa-dashboard` project's repository URL on sca377 to `https://github.com/jessyblackducktest/nasa-dashboard`. The Black Duck SCA Scan re-run (run 48406888806) then succeeded: Detect `Overall Status: SUCCESS`, BOM on project `c1c0ed75-…` version `ci-session-2-ci-scans`. All three Black Duck scans (source, container, IaC) now run for real on sca377.
 - Known issue for reset/new instances: if the repo moves or a project is re-created, keep the Black Duck project's repository URL equal to the GitHub remote, or package-manager scans fail with 500/409 ("Repository value is different than what is stored").
+
+## Session 3: scenario spine, scripts and resets (2026-12-09)
+
+### Done
+- `scenarios/` with shared helpers (`lib.sh`: confirm-before-write, `--dry-run`/`--yes`, no secret output, Black Duck SCA REST auth) and scripts for Stages 1, 2, 4, 6, 8, 9.
+- Make targets: `demo-1`, `demo-2`, `demo-4`, `demo-6`, `seed-6`, `demo-8`, `demo-9`, `reset-1`, `reset-2`, `reset-6`, `reset`; `scan-polaris` now dispatches `polaris.yml`, which gained `workflow_dispatch`. `make help` now lists targets with digits.
+- Stage 2 before/after pair: `scenarios/stage-02/before-after/{vulnerable,fixed}.py.txt` (path traversal, CWE-22), kept as `.txt` so scanners ignore them on `main`.
+- Resets only touch branches named `demo/stage-*` (narrowed from `demo/*` so Jessy's own branches such as `demo/vulnops` are safe) and only the three Stage 6 demo versions on sca377.
+- `docs/SCENARIOS.md`: full entries for all 16 stages; the stage table shows which are scripted.
+
+### Ran
+- shellcheck and actionlint: clean. `make check-names`: OK.
+- Dry runs: `demo-1`, `demo-2`, `demo-8`, `reset`, `reset-2`. `demo-4` ran for real (read-only).
+- Stage 6 preflight, seed, reset and a second (no-op) reset against a local mock of the Black Duck API, plus a bad-token case.
+
+### Not run / not verified
+- No live run of `demo-1`, `demo-2` or any reset (I said I'd only dry-run while Jessy was away). First live pass: `make demo-1`, `make demo-2`, then `make reset`.
+- Stage 6 scripts against real sca377: no SCA credentials on this Mac (secrets are only in GitHub). The remediation PUT is unconfirmed because the server's REST API guide needs a sign-in. Start with `make demo-6` (read-only), then `make seed-6 ARGS=--dry-run`.
+- `make test` locally: no Python env with flask/pytest; CI's `unit-tests` job covers it.
+
+### Next
+- Live pass of the scripted stages with Jessy, recording failures in SCENARIOS Known issues.
+- Session 4: Coverity + SRM (Stages 3, 7, 13).
+
+### Blockers
+- None for Session 3. Stage 6 scripts need `BLACKDUCKSCA_URL`/`BLACKDUCKSCA_TOKEN` in a local `.env` to run.
+
+### Decisions needed
+- None.
+
+### Session 3 follow-up: live pass (2026-12-09)
+- **Ran live:** `demo-1` (from `DEMO_BASE=session-3-scenarios`), `demo-2` three times (PRs #35, #36, #37), `demo-9`, `reset`, `reset-1`, `reset-2`. All GitHub demo state is cleaned up.
+- **Fixed during the pass:** Stage 1 couldn't add its run file (I had gitignored `scenarios/runs/`); Stage 2 lost its template when switching to `main`; failures left the checkout on the demo branch (now an exit trap switches back); reset left local demo branches and exited early under `set -e`. Added `DEMO_BASE` to rehearse before a merge.
+- **Worked:** Stage 1 Polaris run green; Stage 9 IaC scan green; resets close PRs and delete remote and local `demo/stage-*` branches only.
+- **Failed, needs Jessy:**
+  1. **sca377 caps projects at 10 versions.** `nasa-dashboard` has 10 (`ci-main`, `ci-container-*`, `ci-iac-*`, `ci-session-*`, `claude/astrology-natal-chart`), so every new `ci-<branch>` version fails with HTTP 402. Affects Stage 1, every PR's SCA check, and new branches for Stages 8/9.
+  2. **Stage 6 seed data is gone from sca377:** `nasa-dashboard` 1.2.3 and 2.0.0 and the `mission-telemetry-utils` project no longer exist.
+  3. **Stage 2 gets no Polaris PR comment** (details in SCENARIOS Stage 2 known issues).
+- `make setup` now builds `.venv` on Python 3.9 (like CI) with the app's pins and pytest; `make test` uses it: 16 passed locally. It skips `cryptography`, `lxml` and `gunicorn`, which the app and tests don't import and whose old pins need OpenSSL/libxml2 headers on macOS.
+- Leftovers on sca377 from the pass: version `ci-container-demo/stage-2-20261209-220538` (made by a PR's container scan).
+- **Decision (Jessy, 2026-12-09): separate CI project.** CI scans now go to `nasa-dashboard-ci` on sca377 with six fixed versions (`ci-main`, `ci-branch`, `ci-container-main`, `ci-container-branch`, `ci-iac-main`, `ci-iac-branch`); `nasa-dashboard` keeps the demo data. Recorded in PLAN section 4 (row 11) and `docs/NAMING.md`. Detect creates the project on the first scan.
+- **To do (Jessy, on sca377):** delete the old CI versions in `nasa-dashboard` to free the cap: `ci-main`, `ci-session-2-ci-scans`, `ci-session-3-scenarios`, `ci-container-main`, `ci-container-session-2-ci-scans`, `ci-container-session-3-scenarios`, `ci-container-demo/stage-2-20261209-220538`, `ci-iac-main`, `ci-iac-session-2-ci-scans`. Keep `claude/astrology-natal-chart` unless you no longer need it. That leaves room to re-seed 1.2.3 and 2.0.0 for Stage 6.
+- **First `nasa-dashboard-ci` scan (2026-12-09):** failed with HTTP 412 "SCM repository must be unique across all BlackDuck projects", because `nasa-dashboard` holds the repo URL. Fixed by excluding Detect's Git detector in `blackduck-sca.yml` (`DETECT_EXCLUDED_DETECTOR_TYPES=GIT`); the next run passed and created the project. Container and IaC scans never send the repo, so they need no change.
+- **Done (Jessy, 2026-12-09):** deleted the nine old `ci-*` versions from `nasa-dashboard` on sca377; only `claude/astrology-natal-chart` remains (checked with the SCA MCP), so 9 of 10 version slots are free for the Stage 6 re-seed.

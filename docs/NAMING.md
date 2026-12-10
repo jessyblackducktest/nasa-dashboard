@@ -33,6 +33,21 @@ demo-env-<tool>-<type>
 
 **Resolved conflict (Black Duck SCA):** the names in the chat and OneNote (`BLACKDUCK_URL`, `BLACKDUCK_API_TOKEN`) are **Detect's** environment variables. The GitHub secrets stay `BLACKDUCKSCA_URL` / `BLACKDUCKSCA_TOKEN`, which feed the action inputs `blackducksca_url` / `blackducksca_token`; the action passes them on to Detect. Don't create GitHub secrets with the Detect names.
 
+## CI project and versions on Black Duck SCA (decided 2026-12-09)
+
+sca377's licence allows **10 versions per project**. CI scans therefore go to their own project, `nasa-dashboard-ci`, with fixed version names, and `nasa-dashboard` is kept for the pre-seeded demo data (Stage 6: 1.2.3, 2.0.0).
+
+| Workflow | Version on `main` | Version on any other branch or PR |
+|---|---|---|
+| `blackduck-sca.yml` | `ci-main` | `ci-branch` |
+| `container-scan.yml` | `ci-container-main` | `ci-container-branch` |
+| `iac-scan.yml` | `ci-iac-main` | `ci-iac-branch` |
+
+A newer scan of the same version replaces the older one, so `ci-branch` shows whichever non-main branch scanned last. Never name versions after branches.
+
+Black Duck lets only one project claim a given SCM repository. `nasa-dashboard` holds `https://github.com/jessyblackducktest/nasa-dashboard`, so `blackduck-sca.yml` sets `DETECT_EXCLUDED_DETECTOR_TYPES=GIT` (property `detect.excluded.detector.types`). Without it the source scan fails with HTTP 412 "SCM repository must be unique across all BlackDuck projects". Tested on sca377 2026-12-09: the scan passed with it.
+Sources: "Projects can be associated with a single SCM Repository" (https://docs.blackduck.com/r/blackduck/latest/black-duck-documentation/updating-project-settings.html); package-manager scans from Detect 8+ fill in the project's repository URL when SCM integration is on (Black Duck SCA 2024.1.0 release notes, https://docs.blackduck.com/r/blackduck/latest/black-duck-documentation/new-and-changed-features.html).
+
 ## Scan settings used in CI (verified 2026-12-09)
 
 | Setting | Value | Source |

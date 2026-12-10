@@ -135,6 +135,7 @@ Updated 2026-12-04 in Session 0. All Session 0 decisions are settled: **Decided*
 | 8 | Token names | Decided Dec 4 | `demo-env-<tool>-<type>`; map in `docs/NAMING.md`. |
 | 9 | DuckTrack | Confirmed Dec 4 | Retired; not in use and its files are lost. |
 | 10 | Old `BD-PR-Polaris-*` Fix-PR branches (Jul 2026) | Decided Dec 4 | Ignore. They served an earlier demo and are not needed for this setup; they remain as stale refs in the outer OneDrive checkout only. |
+| 11 | Black Duck SCA project for CI scans | Decided Dec 9 | Separate project `nasa-dashboard-ci` with six fixed versions (`docs/NAMING.md`); `nasa-dashboard` keeps the demo data. Reason: sca377 allows 10 versions per project. |
 
 ### Hosted target details (2b)
 

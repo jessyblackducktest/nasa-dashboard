@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - main
+  # Manual runs on any branch: make scan-polaris, Stage 1 (scenarios/)
+  workflow_dispatch:
 
 jobs:
   polaris-scan:
@@ -56,6 +58,8 @@ jobs:
           polaris_assessment_types: "SAST,SCA"
           polaris_branch_name: ${{ github.ref_name }}
           polaris_prComment_enabled: true
+          # Default is High and Critical only; Stage 2's demo flaw can land at Medium
+          polaris_prComment_severities: "CRITICAL,HIGH,MEDIUM"
           # Repo is intentionally vulnerable: report policy violations in
           # Polaris / PR comments, but don't fail the build on them.
           mark_build_status: success

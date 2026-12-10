@@ -27,11 +27,18 @@ jobs:
     # ubuntu-latest is Ubuntu 26.04 (no Python 3.9 build); pin 24.04
     runs-on: ubuntu-24.04
     env:
-      DETECT_PROJECT_NAME: nasa-dashboard
-      DETECT_PROJECT_VERSION_NAME: ci-${{ github.head_ref || github.ref_name }}
+      # CI scans go to their own project with fixed versions: sca377 allows 10
+      # versions per project, and nasa-dashboard holds the pre-seeded demo data
+      # (docs/NAMING.md, "CI project and versions").
+      DETECT_PROJECT_NAME: nasa-dashboard-ci
+      DETECT_PROJECT_VERSION_NAME: ${{ github.ref == 'refs/heads/main' && 'ci-main' || 'ci-branch' }}
       # No lockfile or venv for requirements.txt, so take the best result available.
       # NONE is valid; LOW is not (docs/NAMING.md).
       DETECT_ACCURACY_REQUIRED: NONE
+      # Skip the Git detector so this project doesn't claim the GitHub repo:
+      # Black Duck allows one project per SCM repository, and nasa-dashboard
+      # holds it (HTTP 412 "SCM repository must be unique", 2026-12-09).
+      DETECT_EXCLUDED_DETECTOR_TYPES: GIT
 
     steps:
       - name: Checkout code
