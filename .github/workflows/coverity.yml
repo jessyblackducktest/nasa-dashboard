@@ -49,6 +49,23 @@ jobs:
                echo "reachable=false" >> "$GITHUB_OUTPUT" ;;
           esac
 
+      # Prints HTTP status codes only, never the URL or credentials. 401 on
+      # both means the user/password pair is wrong; 200 then 401 later in the
+      # scan points at a missing role permission instead.
+      - name: Check the Coverity CI user can sign in
+        if: steps.preflight.outputs.reachable == 'true'
+        env:
+          COVERITY_URL: ${{ secrets.COVERITY_URL }}
+          COV_USER: ${{ secrets.COVERITY_USER }}
+          COV_PASS: ${{ secrets.COVERITY_PASSWORD }}
+        run: |
+          check() {
+            code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' -u "${COV_USER}:${COV_PASS}" -H 'Accept: application/json' "${COVERITY_URL%/}$2" || echo 000)"
+            echo "$1 -> HTTP $code"
+          }
+          check "server version" /api/v2/serverInfo/version
+          check "own user record" "/api/v2/users/${COV_USER}"
+
       - name: Coverity scan
         if: steps.preflight.outputs.reachable == 'true'
         uses: blackduck-inc/black-duck-security-scan@v2
