@@ -57,6 +57,11 @@ jobs:
           coverity_user: ${{ secrets.COVERITY_USER }}
           # v2.12.0 marks coverity_passphrase deprecated in favour of coverity_password.
           coverity_password: ${{ secrets.COVERITY_PASSWORD }}
+          # On-prem Coverity Connect without scan services: the default thin
+          # client fails with "Fetch tool information ... 500". Run the full
+          # analysis on the runner instead (Bridge CLI doc "Troubleshooting
+          # Coverity errors"; action doc says Connect users set this).
+          coverity_local: true
           coverity_project_name: nasa-dashboard
           coverity_stream_name: nasa-dashboard-main
           coverity_policy_view: Outstanding Issues
