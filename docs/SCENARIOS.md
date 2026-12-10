@@ -141,6 +141,8 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Known issues:
   - The project and stream must exist before a scan (PLAN 2c; the Coverity action doc says the same).
   - The workflow skips with a warning until the secrets exist or when the POC host is down.
+  - 2026-12-10, first run: "Fetch tool information ... '500 Internal Server Error' from Connect API". coverity377 has no scan services, so the default thin client can't be used. Fixed with `coverity_local: true` (full analysis on the runner), per the Bridge CLI doc "Troubleshooting Coverity errors": https://docs.blackduck.com/r/bridge/latest/bridge-cli-guide/troubleshooting-coverity-errors.html
+  - 2026-12-10, second run: "Get Coverity download descriptor: ... '401 Unauthorized'". Connect refused the CI user's sign-in. Open: check the user can sign in to the UI (a new user may have to change its password first) and that `COVERITY_USER`/`COVERITY_PASSWORD` hold exactly that user and password. If the next error is "Download descriptor for Coverity tool were not found", the Coverity Analysis installer must be copied to `<connect>/server/base/webapps/downloads` on the server (same doc).
   - Python is scanned without a build command (no `coverity_build_command`); the doc doesn't cover interpreted languages, so check on the first run that files were captured.
   - Only `main` commits to the stream; `make demo-7` doesn't take a ref, so a branch can't overwrite main's results.
   - The POC host ends on 2026-12-31; the fallback is `coverity.demo.blackduck.com` (shared, ask before creating a stream there).
