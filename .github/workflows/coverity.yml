@@ -1,0 +1,77 @@
+name: Coverity Scan
+
+# Coverity SAST via the Black Duck Security Scan action (Bridge CLI + Coverity
+# thin client) against Coverity Connect on the sca377 POC host (docs/ENVIRONMENTS.md).
+# Inputs checked against action v2.12.0 action.yml and the Black Duck doc
+# "Using the Black Duck Security Scan Action with Coverity" (2026-12-10).
+# Names in docs/NAMING.md. Stage 7 in docs/SCENARIOS.md.
+#
+# Push to main commits a full scan to the stream; a PR runs a preview against
+# the same stream and comments on new issues. The project and stream must exist
+# on Coverity Connect before the first run (the action does not create them).
+# Until the COVERITY_* secrets exist, or if the server doesn't answer, the scan
+# is skipped with a warning instead of failing.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  coverity-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check the Coverity secrets are set and the server answers
+        id: preflight
+        env:
+          COVERITY_URL: ${{ secrets.COVERITY_URL }}
+          HAVE_USER: ${{ secrets.COVERITY_USER != '' }}
+          HAVE_PASS: ${{ secrets.COVERITY_PASSPHRASE != '' }}
+        run: |
+          if [ -z "$COVERITY_URL" ] || [ "$HAVE_USER" != "true" ] || [ "$HAVE_PASS" != "true" ]; then
+            echo "::warning title=Coverity preflight::COVERITY_URL, COVERITY_USER or COVERITY_PASSPHRASE is not set, so the scan is skipped (docs/NAMING.md)."
+            echo "reachable=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Coverity Connect redirects / to /login/login.htm when it is up.
+          loc="$(curl -s -o /dev/null -m 20 -w '%{http_code} %{redirect_url}' "${COVERITY_URL%/}/" || echo "000 ")"
+          case "$loc" in
+            200*|30[12]*login*) echo "reachable=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::warning title=Coverity preflight::Coverity Connect did not answer as expected (HTTP ${loc%% *}), so the scan is skipped. Is the POC host running?"
+               echo "reachable=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Coverity scan
+        if: steps.preflight.outputs.reachable == 'true'
+        uses: blackduck-inc/black-duck-security-scan@v2
+        with:
+          coverity_url: ${{ secrets.COVERITY_URL }}
+          coverity_user: ${{ secrets.COVERITY_USER }}
+          # v2.12.0 marks coverity_passphrase deprecated in favour of
+          # coverity_password; the secret keeps the doc examples' name.
+          coverity_password: ${{ secrets.COVERITY_PASSPHRASE }}
+          coverity_project_name: nasa-dashboard
+          coverity_stream_name: nasa-dashboard-main
+          coverity_policy_view: Outstanding Issues
+          coverity_prComment_enabled: ${{ github.event_name == 'pull_request' }}
+          coverity_prComment_impacts: HIGH,MEDIUM
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # Policy findings are shown in Coverity/SRM, not as a red build.
+          mark_build_status: success
+          include_diagnostics: true
+
+      - name: Save Bridge logs
+        if: always() && steps.preflight.outputs.reachable == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverity-bridge-logs
+          path: .bridge
+          if-no-files-found: ignore
