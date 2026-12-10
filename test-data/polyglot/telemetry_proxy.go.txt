@@ -1,5 +1,6 @@
 // INTENTIONALLY VULNERABLE: demo code for Polaris multi-language SAST
-// (docs/POLARIS-USECASES.md). Not part of the app. Do not fix.
+// (docs/POLARIS-USECASES.md). Stored as .txt so the main SAST scan stays
+// buildless; polaris-showcase.yml job build-required restores it. Not part of the app. Do not fix.
 package main
 
 import (

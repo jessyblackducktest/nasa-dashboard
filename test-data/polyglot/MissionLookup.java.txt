@@ -1,5 +1,6 @@
 // INTENTIONALLY VULNERABLE: demo code for Polaris multi-language SAST
-// (docs/POLARIS-USECASES.md). No build file on purpose: Java is a
+// (docs/POLARIS-USECASES.md). Stored as .txt so the main SAST scan stays
+// buildless; polaris-showcase.yml job build-required restores it. No build file on purpose: Java is a
 // build-required language for full SAST, so Polaris shows its build guidance.
 // Not part of the app. Do not fix.
 package com.nasa.dashboard;
