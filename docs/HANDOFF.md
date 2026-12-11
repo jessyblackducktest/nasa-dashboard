@@ -250,3 +250,14 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 **Next**: Jessy walks the UI per the report's checklist. Decide approval items C-1 to C-6 (project-level policy assignments, daily schedule, report/SBOM generation, new scans, triage writes, reviewer user).
 
 **Decisions needed**: Should the GitHub CI target the filming org (a secret change)? Which of C-1 to C-6 to allow?
+
+**Session 6 update: approved Polaris writes (C-3, C-5) done; C-1 held**
+- **Triage (C-5) on Jessy's NASA-Dashboard project:**
+  - 1 issue set to-be-fixed.
+  - 8 axios issues bulk set to-be-fixed.
+  - 1 dismissal request left **pending approval**, so use case 16 can be shown.
+- **Side effect:** one triaged issue was linked to Jira with two-way sync. The shared Jira ticket SCRUM-141 moved from To Do to In Review. Check an issue's `bts-key` before triaging.
+- **Reports (C-3):** Executive Summary (PDF) and a CycloneDX 1.6 SBOM generated on the same project. Both verified as containing real data.
+- **Policy assignment (C-1):** not done. Every candidate policy can open Jira tickets or send email, so it waits on Jessy's choice.
+- Every write is logged with an undo step in `private/polaris-change-ledger.md`, which is git-ignored.
+- **Readiness:** 19 use cases Partially Ready, 1 Blocked (20, posture improvement). Still 0 Ready until the UI walk-through.
