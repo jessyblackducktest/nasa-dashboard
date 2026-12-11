@@ -261,3 +261,7 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 - **Policy assignment (C-1):** not done. Every candidate policy can open Jira tickets or send email, so it waits on Jessy's choice.
 - Every write is logged with an undo step in `private/polaris-change-ledger.md`, which is git-ignored.
 - **Readiness:** 19 use cases Partially Ready, 1 Blocked (20, posture improvement). Still 0 Ready until the UI walk-through.
+- **C-1 done (later on 2026-12-11).** Jessy confirmed the Polaris filming org is effectively hers, but its Jira is shared.
+  - Created issue policy `DEMO-POLARIS-OVERRIDE`: break-the-build only, fix-by critical 3d and high 7d, no tickets or email.
+  - Assigned it to her NASA-Dashboard project for the override and reset demo.
+  - New fix-by dates appear to wait for the next test. Not verified.
