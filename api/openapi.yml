@@ -175,6 +175,32 @@ paths:
         "500":
           description: The body could not be parsed
 
+  /api/mission-export:
+    get:
+      tags: [utilities]
+      summary: Export mission data (release 2.0 only)
+      description: |
+        Release-branch-only endpoint for Demo 7. Intentionally vulnerable:
+        unverified JWT, command injection, MD5 export ID.
+      operationId: missionExport
+      parameters:
+        - {name: mission, in: query, schema: {type: string}}
+        - {name: format, in: query, schema: {type: string}}
+        - {name: X-Mission-Token, in: header, schema: {type: string}}
+      responses:
+        "200":
+          description: Export metadata
+  /api/mission-export/file:
+    get:
+      tags: [utilities]
+      summary: Download an export file (release 2.0 only)
+      description: Release-branch-only endpoint for Demo 7. Intentionally vulnerable to path traversal.
+      operationId: missionExportFile
+      parameters:
+        - {name: name, in: query, schema: {type: string}}
+      responses:
+        "200":
+          description: File contents
 components:
   parameters:
     ApodDate:
