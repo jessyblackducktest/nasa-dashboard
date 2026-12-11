@@ -218,3 +218,18 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Decisions needed
 - BINARY/CONTAINER entitlements; DAST target for POL-05; whether org-level policy changes are safe in this Polaris organisation; required check on `main` while filming Stage 17.
+
+## Session 5 follow-up: merged and seeded (2026-12-11)
+
+**Done**
+- Merged PR #40 into main (merge commit ca5c5b4).
+- Ran `make polaris-seed ARGS=--yes`. All three runs succeeded:
+  - Polaris Showcase, scan=all on main (run 48799962451): rapid-sast, companion-project, signature, build-required, binary and container all succeeded. Binary and container pass only because they are continue-on-error, since the tenant has no BINARY/CONTAINER entitlement. Fix PR was skipped by design.
+  - Polaris Security Scan on `demo/release-2.0` (run 48799991295).
+  - Polaris Showcase rapid-sast on `demo/release-2.0` (run 48799995467).
+- Created branch `demo/release-2.0` from main with a plain push (no force).
+- Corrected the seed script's closing message: jessy-nasa-dashboard has 5 projects, not 4.
+
+**Not verified**: Nothing has been checked in the Polaris UI or API. There is no local Polaris token, and the repo is public, so tenant inventory must not go to Actions logs or artifacts.
+
+**Next**: Start a full 20-use-case readiness review (Jessy's TPMM brief of 2026-12-11). It needs read access to the tenant, either through a local read token or a UI session Jessy signs into, plus Jessy's classification of the org on `polaris.blackduck.com`: dedicated demo, or shared.
