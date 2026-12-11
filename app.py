@@ -116,5 +116,33 @@ def import_layout():
     return jsonify(layout)
 
 
+# --- Release 2.0 only (demo/release-2.0). INTENTIONALLY VULNERABLE: Demo 7
+# (findings across branches) needs findings that exist on this branch and not
+# on main. Do not fix here and do not merge into main.
+import hashlib
+import jwt
+
+
+@app.route("/api/mission-export")
+def mission_export():
+    token = request.headers.get("X-Mission-Token", "")
+    claims = jwt.decode(token, verify=False)  # signature never checked
+    mission = request.args.get("mission", "apollo")
+    fmt = request.args.get("format", "csv")
+    # Command injection: user input reaches a shell
+    output = subprocess.check_output("tar czf /tmp/export.tgz data/" + mission + "." + fmt, shell=True)
+    # Weak hash used as an export identifier
+    export_id = hashlib.md5(mission.encode()).hexdigest()
+    return jsonify({"export_id": export_id, "user": claims.get("sub"), "size": len(output)})
+
+
+@app.route("/api/mission-export/file")
+def mission_export_file():
+    # Path traversal: user input used as a file path
+    name = request.args.get("name", "")
+    with open(os.path.join("exports", name)) as fh:
+        return fh.read()
+
+
 if __name__ == "__main__":
     app.run(debug=True)
