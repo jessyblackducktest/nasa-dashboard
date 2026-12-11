@@ -265,3 +265,30 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
   - Created issue policy `DEMO-POLARIS-OVERRIDE`: break-the-build only, fix-by critical 3d and high 7d, no tickets or email.
   - Assigned it to her NASA-Dashboard project for the override and reset demo.
   - New fix-by dates appear to wait for the next test. Not verified.
+
+## Session 6 close: CI moved to the filming org; seeded (2026-12-11)
+
+**Done**
+- Jessy put a token from the filming org into `POLARIS_ACCESS_TOKEN`. `POLARIS_SERVER_URL` was re-set to the documented `https://polaris.blackduck.com`.
+- PR #41 (merged) points all Polaris workflows at the existing `Application-Jessy-NASA-Dashboard / NASA-Dashboard`. That project is this repo, already SCM-onboarded.
+- `make polaris-seed` ran. Every test landed in the filming org:
+  - NASA-Dashboard on `main` and the new `demo/release-2.0`.
+  - Signature, **binary and container** (entitled in this org).
+  - The new `jessy-mission-telemetry` application.
+  - The polyglot project fails on purpose.
+- Fixed: `polaris-showcase.yml` binary job now retries Maven Central downloads (HTTP 429 seen once).
+- Fixed: `latest_run_url` no longer reports an older run as the one just started.
+
+**Incident (fixed)**
+- OneDrive renamed `test-data/polyglot` and `src/vulnerable/javascript` into `… 2` duplicate folders. A `git commit -a` in df68ce1 then deleted the originals.
+- I restored them from main in 9515b78. The duplicates were moved out of the repo.
+- Lesson: in this OneDrive folder, commit named paths only, never `-a`.
+
+**Next**
+- Jessy walks the Polaris UI per the private readiness checklist.
+- Rehearse `make demo-17` and `make demo-17-fix` (policy gate), and `make demo-18` (Fix PR), now against the filming org.
+- Use case 20 needs a deliberate dependency fix plus a rescan. A total-issue drop on main after the CI switch reflects scan scope, not remediation.
+
+**Blockers**: none new.
+
+**Decisions needed**: Whether to delete the older CI org's seeded projects (they are in an org Claude can't read).
