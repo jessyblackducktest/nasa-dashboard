@@ -53,8 +53,8 @@ jobs:
         with:
           polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
           polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
-          polaris_application_name: "jessy-nasa-dashboard"
-          polaris_project_name: "jessy-nasa-dashboard"
+          polaris_application_name: "Application-Jessy-NASA-Dashboard"
+          polaris_project_name: "NASA-Dashboard"
           polaris_assessment_types: "SAST,SCA"
           # On PRs github.ref_name is "<n>/merge"; use the PR's own branch name
           polaris_branch_name: ${{ github.head_ref || github.ref_name }}

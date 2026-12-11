@@ -6,11 +6,15 @@ Status: 2026-12-10, written the night before the Polaris video shoot. Maps every
 
 **Not checked:** the rest of the Polaris tenant. There is no Polaris token on this Mac, so tenant state (existing policies, SCM integrations, entitlements such as Assist, DAST, Fix PR) is unverified. Rows marked "UI" assume the feature is licensed in the tenant.
 
+> **2026-12-11 update.** The CI now scans into Jessy's filming org. There it targets the existing application `Application-Jessy-NASA-Dashboard` and project `NASA-Dashboard`, instead of creating `jessy-nasa-dashboard`.
+> - Binary and container are entitled in that org.
+> - The verified 20-use-case readiness review lives in the git-ignored `private/polaris-demo-readiness-2026-12-11.md`; it supersedes the statuses below.
+
 ## Status key
 
 | Mark | Meaning |
 |---|---|
-| READY | Data or flow already in Polaris from the existing CI (`polaris.yml`, application `jessy-nasa-dashboard`) |
+| READY | Data or flow already in Polaris from the existing CI (`polaris.yml`, application `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard`) |
 | SEED | Needs `make polaris-seed` (after this branch is merged to `main`); then READY |
 | UI | Configure in the Polaris UI before filming; the data it needs is there |
 | VERIFY | Should work, but nothing has proven it yet; rehearse before recording |
@@ -32,8 +36,8 @@ Status: 2026-12-10, written the night before the Polaris video shoot. Maps every
 Polaris layout after seeding:
 
 ```
-jessy-nasa-dashboard (application)
-  jessy-nasa-dashboard       SAST full + Rapid Static, SCA package   branches: main (default), demo/release-2.0, PR branches
+Application-Jessy-NASA-Dashboard (application)
+  NASA-Dashboard             SAST full + Rapid Static, SCA package   branches: main (default), demo/release-2.0, PR branches
   nasa-dashboard-signature   SCA signature + package
   nasa-dashboard-binary      SCA binary
   nasa-dashboard-container   SCA container (no entitlement yet, see 2)
@@ -46,7 +50,7 @@ jessy-mission-telemetry (application)
 
 1. Merge this branch to `main` (GitHub dispatches only workflows on the default branch).
 2. `make polaris-seed`, then wait 15-20 minutes and check the Actions tab. Note which showcase jobs failed; the container job is the most likely.
-3. In Polaris, delete or ignore the old `<n>/merge` branches under `jessy-nasa-dashboard` (left by PR scans before the fix) so branch navigation looks clean.
+3. In Polaris, delete or ignore the old `<n>/merge` branches under `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard` (left by PR scans before the fix) so branch navigation looks clean.
 4. Create the four policies in "Policies to create" below and assign them.
 5. Rehearse `make demo-17`, `make demo-17-fix`, then `make reset-17`.
 6. Run `make demo-18` once to check Fix PRs open; close them after (`gh pr list --json number,headRefName,title` shows them), or leave one open to film.
@@ -58,9 +62,9 @@ These are suggestions sized to the seeded data. Assign at project level unless t
 
 | Policy | Type | Rules | Actions | Assign to | Shows violation via |
 |---|---|---|---|---|---|
-| Demo: Critical and High risk | Issue | 1: SCA issues, severity Critical. 2: SAST issues, CWE-89 or CWE-78. | Notify; break build; fix-by 30 days (Critical), 60 days (High) | Application `jessy-nasa-dashboard` (inherits down) | Existing data: PyYAML 5.3.1, axios 0.21.0, `sql_injection.py`, `command_injection.py` |
-| Demo: PR gate | Pull/Merge Request | New issues in the PR with severity High or above | Break build; PR comment | Project `jessy-nasa-dashboard` | `make demo-17` (PyJWT 1.7.1) |
-| Demo: banned components | Component | Component PyJWT below 2.4.0, or any component with a Critical vulnerability | Flag; create Fix PR (if offered) | Projects `jessy-nasa-dashboard` and `mission-telemetry-utils` | PyJWT on the Stage 17 branch; axios 0.21.0 |
+| Demo: Critical and High risk | Issue | 1: SCA issues, severity Critical. 2: SAST issues, CWE-89 or CWE-78. | Notify; break build; fix-by 30 days (Critical), 60 days (High) | Application `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard` (inherits down) | Existing data: PyYAML 5.3.1, axios 0.21.0, `sql_injection.py`, `command_injection.py` |
+| Demo: PR gate | Pull/Merge Request | New issues in the PR with severity High or above | Break build; PR comment | Project `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard` | `make demo-17` (PyJWT 1.7.1) |
+| Demo: banned components | Component | Component PyJWT below 2.4.0, or any component with a Critical vulnerability | Flag; create Fix PR (if offered) | Projects `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard` and `mission-telemetry-utils` | PyJWT on the Stage 17 branch; axios 0.21.0 |
 | Demo: nightly and weekly | Test Scheduling | Daily 02:00 and weekly Sunday 03:00 (off-peak) | Start test | An SCM-onboarded project (see 1 and 3) | Only for projects Polaris can start itself |
 
 Org-level assignment and an organisation default Component policy affect everyone in the Polaris organisation. If others use this tenant, film those clicks without saving, or agree it first.
@@ -70,8 +74,8 @@ Org-level assignment and an organisation default Component policy affect everyon
 | Use case | Status | Source / notes |
 |---|---|---|
 | View applications | SEED | Two applications after seeding (plus whatever else the tenant has) |
-| Open an application | READY | `jessy-nasa-dashboard` |
-| Open a project within an application | SEED | Five projects under `jessy-nasa-dashboard` (binary and container stay empty without entitlements) |
+| Open an application | READY | `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard` |
+| Open a project within an application | SEED | Five projects under `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard` (binary and container stay empty without entitlements) |
 | Navigate project branches | SEED | `main`, `demo/release-2.0`, PR branches |
 | Distinguish default vs. non-default branch | SEED | `main` default; `demo/release-2.0` non-default with parent `main` |
 | View latest analysis/results for a branch | READY | |
@@ -98,7 +102,7 @@ Org-level assignment and an organisation default Component policy affect everyon
 | Show multi-language detection | VERIFY | Same |
 | Show scan compatibility warning | SEED | `nasa-dashboard-polyglot` test fails with the compiled-language message (seen in PR #40 log) |
 | Show build-required-language guidance | SEED | Same project; check how the Polaris UI shows it before filming |
-| Run package-manager analysis | READY | pip in `jessy-nasa-dashboard`; npm in `mission-telemetry-utils` (SEED) |
+| Run package-manager analysis | READY | pip in `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard`; npm in `mission-telemetry-utils` (SEED) |
 | Run signature analysis | SEED | `nasa-dashboard-signature` |
 | View SCA components | READY | |
 | View SCA vulnerabilities/issues | READY | |
