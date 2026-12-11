@@ -233,3 +233,20 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 **Not verified**: Nothing has been checked in the Polaris UI or API. There is no local Polaris token, and the repo is public, so tenant inventory must not go to Actions logs or artifacts.
 
 **Next**: Start a full 20-use-case readiness review (Jessy's TPMM brief of 2026-12-11). It needs read access to the tenant, either through a local read token or a UI session Jessy signs into, plus Jessy's classification of the org on `polaris.blackduck.com`: dedicated demo, or shared.
+
+## Session 6: Polaris 20-use-case readiness discovery (2026-12-11)
+
+**Done**
+- Read-only discovery (GET only) of the Polaris organisation Jessy chose for filming, using her user API token (registered as `demo-env-polaris-api-token`; created under a non-conforming name, rename at next rotation). The token lives in `~/.config/demo-env/polaris.env`, outside the repo.
+- Wrote the full readiness report: matrix, inventory, blockers, recording checklist, summary. It is in `private/polaris-demo-readiness-2026-12-11.md`, which is **git-ignored on purpose**: it holds other teams' tenant data and the repo is public.
+- Registered the token name in `docs/NAMING.md`. Added `private/` to `.gitignore`.
+
+**Findings (public-safe)**
+- The filming organisation is a **shared** SE org on production SaaS. The GitHub CI secrets write to a **different** Polaris organisation, so the 2026-12-10/11 seeded projects and Stages 17 and 18 are not visible in the filming org.
+- Result: 0 Ready (the UI walk-through is not possible from Claude: the browser pane can't open external sites on this install), 17 Partially Ready (data verified via API), 3 Blocked (Assist, triage approval, posture improvement).
+- In the filming org, binary, container, DAST and external-analysis tests have all completed. The CI org has no binary or container entitlement.
+- Nothing was created or changed in Polaris.
+
+**Next**: Jessy walks the UI per the report's checklist. Decide approval items C-1 to C-6 (project-level policy assignments, daily schedule, report/SBOM generation, new scans, triage writes, reviewer user).
+
+**Decisions needed**: Should the GitHub CI target the filming org (a secret change)? Which of C-1 to C-6 to allow?
