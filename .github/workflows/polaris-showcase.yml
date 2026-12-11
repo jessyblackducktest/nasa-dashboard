@@ -1,0 +1,283 @@
+name: Polaris Showcase
+
+# Seeds Polaris with the extra test types the Polaris use-case videos need
+# (docs/POLARIS-USECASES.md): Rapid Static, SCA signature, SCA binary,
+# SCA container, a second application, and SCA Fix PRs.
+# Manual only (plus a check when this file changes), so normal pushes and PRs
+# are unchanged. All jobs are non-blocking on policy findings
+# (mark_build_status: success), like polaris.yml.
+#
+# Polaris layout this creates:
+#   application jessy-nasa-dashboard
+#     jessy-nasa-dashboard       existing project (polaris.yml), plus Rapid Static
+#     nasa-dashboard-signature   SCA signature + package scan of the repo
+#     nasa-dashboard-binary      SCA binary scan of a zip of old Java jars
+#     nasa-dashboard-container   SCA container scan of the Dockerfile image
+#     nasa-dashboard-polyglot    SAST of Java + Go with no build: fails on purpose
+#                                to show Polaris's build-required guidance
+# Binary and container need Polaris BINARY / CONTAINER entitlements, which this
+# tenant lacked on 2026-12-10 ("No active concurrent entitlement"); both jobs
+# warn instead of failing until the entitlement exists.
+#   application jessy-mission-telemetry (a second application for portfolio views)
+#     mission-telemetry-utils    package/ (JavaScript), SAST + SCA package
+# Inputs checked against black-duck-security-scan v2.12.0 action.yml and the
+# Bridge CLI Polaris docs (SAST_RAPID needs polaris_test_sast_location: local).
+
+on:
+  workflow_dispatch:
+    inputs:
+      scan:
+        description: "Which showcase scan to run (fix-pr opens real PRs, so it is never part of 'all')"
+        type: choice
+        default: all
+        options: [all, rapid-sast, companion-project, signature, build-required, binary, container, fix-pr]
+      fixpr_max_count:
+        description: "Fix PR: maximum PRs per branch"
+        type: string
+        default: "2"
+      fixpr_upgrade_guidance:
+        description: "Fix PR: upgrade guidance"
+        type: choice
+        default: "SHORT_TERM,LONG_TERM"
+        options: ["SHORT_TERM,LONG_TERM", "SHORT_TERM", "LONG_TERM"]
+  pull_request:
+    branches: [main]
+    paths: [.github/workflows/polaris-showcase.yml]
+
+permissions:
+  contents: read
+
+env:
+  POLARIS_APP: jessy-nasa-dashboard
+
+jobs:
+  rapid-sast:
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'rapid-sast'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Polaris Rapid Static (Sigma, local)
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: jessy-nasa-dashboard
+          polaris_assessment_types: "SAST"
+          polaris_test_sast_type: "SAST_RAPID"
+          polaris_test_sast_location: "local"
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          polaris_branch_parent_name: main
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+  companion-project:
+    # Second application: package/ (Node), Use Case 3's mission-telemetry-utils.
+    # Gives portfolio and dashboard views two applications to compare.
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'companion-project'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Lockfile for package analysis (no install scripts run)
+        working-directory: package
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Polaris SAST + SCA on package/
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: jessy-mission-telemetry
+          polaris_project_name: mission-telemetry-utils
+          polaris_assessment_types: "SAST,SCA"
+          project_directory: package
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          polaris_branch_parent_name: main
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+  signature:
+    # Signature analysis needs real OSS files on disk: install package/'s
+    # dependencies (scripts disabled, so the postinstall demo script never runs).
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'signature'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Install Python dependencies for package analysis
+        run: |
+          sudo apt-get update && sudo apt-get install -y libxml2-dev libxslt1-dev
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          echo "DETECT_PYTHON_PATH=$(which python)" >> "$GITHUB_ENV"
+      - name: Put OSS source on disk for signature matching
+        working-directory: package
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Polaris SCA signature + package
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        env:
+          DETECT_ACCURACY_REQUIRED: NONE
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: nasa-dashboard-signature
+          polaris_assessment_types: "SCA"
+          polaris_test_sca_type: "SCA-SIGNATURE,SCA-PACKAGE"
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          polaris_branch_parent_name: main
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+  build-required:
+    # Java and Go with no build file, from test-data/polyglot/. Coverity cannot
+    # capture compiled languages buildless, so the SAST test fails with
+    # "Build capture is required ... compiled languages: Go, Java": the Polaris
+    # build-required guidance and compatibility warning shot. Kept out of the
+    # main project so its SAST keeps working. Warns, never fails the run.
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'build-required'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the compiled-language samples
+        run: |
+          mkdir -p polyglot/src/main/java/com/nasa/dashboard polyglot/cmd/telemetry
+          cp test-data/polyglot/MissionLookup.java.txt polyglot/src/main/java/com/nasa/dashboard/MissionLookup.java
+          cp test-data/polyglot/telemetry_proxy.go.txt polyglot/cmd/telemetry/main.go
+          cp src/vulnerable/javascript/mission_search.js polyglot/
+          cp src/vulnerable/sql_injection.py polyglot/
+      - name: Polaris SAST without a build
+        id: scan
+        continue-on-error: true
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: nasa-dashboard-polyglot
+          polaris_assessment_types: "SAST"
+          project_directory: polyglot
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Expected result
+        if: steps.scan.outcome == 'failure'
+        run: echo "::warning::Expected - Polaris needs a build for Java and Go (build-required guidance). See project nasa-dashboard-polyglot in Polaris."
+
+  binary:
+    # A zip of old Java jars from Maven Central: Log4Shell (log4j-core 2.14.1),
+    # Text4Shell (commons-text 1.9) and jackson-databind 2.9.10. Built in CI,
+    # never committed. Each jar is checked against Maven Central's SHA-1.
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'binary'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Build the binary artifact
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP/bin"
+          base=https://repo1.maven.org/maven2
+          for p in \
+            org/apache/logging/log4j/log4j-core/2.14.1/log4j-core-2.14.1.jar \
+            org/apache/commons/commons-text/1.9/commons-text-1.9.jar \
+            com/fasterxml/jackson/core/jackson-databind/2.9.10/jackson-databind-2.9.10.jar; do
+            f="$(basename "$p")"
+            curl -fsSL "$base/$p" -o "$f"
+            echo "$(curl -fsSL "$base/$p.sha1" | cut -c1-40)  $f" | sha1sum -c -
+          done
+          zip -q "$RUNNER_TEMP/nasa-dashboard-binary.zip" ./*.jar
+          ls -l "$RUNNER_TEMP/nasa-dashboard-binary.zip"
+      - name: Polaris SCA binary
+        id: scan
+        continue-on-error: true
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: nasa-dashboard-binary
+          polaris_assessment_types: "SCA"
+          polaris_test_sca_type: "SCA-BINARY"
+          polaris_artifactToUpload: ${{ runner.temp }}/nasa-dashboard-binary.zip
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Report a binary scan failure as a warning
+        if: steps.scan.outcome == 'failure'
+        run: echo "::warning::Polaris binary scan failed. 'No active concurrent entitlement found for assessmentType BINARY' means the tenant lacks the BINARY entitlement."
+
+  container:
+    # Polaris returned HTTP 400 for container scans before (CLAUDE.md); the
+    # 2026-12-10 run showed why: no CONTAINER entitlement in the tenant. A
+    # failure is a warning; container-scan.yml (Black Duck SCA) is the fallback.
+    if: github.event_name == 'pull_request' || inputs.scan == 'all' || inputs.scan == 'container'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and save the image (EOL python:3.9-slim-buster base)
+        run: |
+          docker build -t nasa-dashboard:${{ github.sha }} .
+          docker save nasa-dashboard:${{ github.sha }} -o "$RUNNER_TEMP/nasa-dashboard.tar"
+      - name: Polaris SCA container
+        id: scan
+        continue-on-error: true
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: nasa-dashboard-container
+          polaris_assessment_types: "SCA"
+          polaris_test_sca_type: "SCA-CONTAINER"
+          polaris_artifactToUpload: ${{ runner.temp }}/nasa-dashboard.tar
+          polaris_container_name: nasa-dashboard
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Report a container scan failure as a warning
+        if: steps.scan.outcome == 'failure'
+        run: echo "::warning::Polaris container scan failed (see the step log; 'No active concurrent entitlement ... CONTAINER' means the tenant lacks the entitlement). Use make demo-8 (Black Duck SCA) instead."
+
+  fix-pr:
+    # Opens real Fix PRs on this repo for vulnerable direct dependencies.
+    # Dispatch only, never on PRs. Close them afterwards (docs/SCENARIOS.md Stage 18).
+    if: github.event_name == 'workflow_dispatch' && inputs.scan == 'fix-pr'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Install system build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libxml2-dev libxslt1-dev
+      - name: Install dependencies for package analysis
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          echo "DETECT_PYTHON_PATH=$(which python)" >> "$GITHUB_ENV"
+      - name: Polaris SCA with Fix PR
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        env:
+          DETECT_ACCURACY_REQUIRED: NONE
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ env.POLARIS_APP }}
+          polaris_project_name: jessy-nasa-dashboard
+          polaris_assessment_types: "SCA"
+          polaris_branch_name: ${{ github.ref_name }}
+          polaris_fixpr_enabled: true
+          polaris_fixpr_maxCount: ${{ inputs.fixpr_max_count }}
+          polaris_fixpr_useUpgradeGuidance: ${{ inputs.fixpr_upgrade_guidance }}
+          polaris_fixpr_filter_severities: "CRITICAL,HIGH"
+          mark_build_status: success
+          github_token: ${{ secrets.GITHUB_TOKEN }}

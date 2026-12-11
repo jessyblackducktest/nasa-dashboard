@@ -1,0 +1,51 @@
+name: Polaris Policy Gate
+
+# The one Polaris workflow that is allowed to fail on policy (Stage 17,
+# docs/SCENARIOS.md). It only runs for PRs from demo/stage-17-* branches made
+# by scenarios/stage-17-policy-gate.sh, or by hand, so normal PRs stay
+# non-blocking. No mark_build_status here: a policy violation whose action is
+# "break the build" fails this job, which is the point of the demo.
+# Make it block merging by adding "Polaris policy gate" as a required check on
+# main (GitHub branch protection) only while filming, then remove it again.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  policy-gate:
+    name: Polaris policy gate
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'demo/stage-17-')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Install system build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libxml2-dev libxslt1-dev
+      - name: Install dependencies for package analysis
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          echo "DETECT_PYTHON_PATH=$(which python)" >> "$GITHUB_ENV"
+      - name: Polaris scan with policy enforcement
+        uses: blackduck-inc/black-duck-security-scan@v2.12.0
+        env:
+          DETECT_ACCURACY_REQUIRED: NONE
+        with:
+          polaris_server_url: ${{ secrets.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: jessy-nasa-dashboard
+          polaris_project_name: jessy-nasa-dashboard
+          polaris_assessment_types: "SAST,SCA"
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          polaris_branch_parent_name: main
+          polaris_prComment_enabled: true
+          polaris_prComment_severities: "CRITICAL,HIGH,MEDIUM"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
