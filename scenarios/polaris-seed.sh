@@ -20,9 +20,13 @@ if confirm "dispatch 'Polaris Showcase' (scan=all) on main"; then
   info "run: $(latest_run_url polaris-showcase.yml main)"
 fi
 
-if confirm "point $RELEASE at origin/main (create or fast-forward; never force), push it, then run Polaris Security Scan and Rapid Static on it"; then
+if confirm "create $RELEASE from origin/main if missing (never force; an existing branch keeps its release-only commits for Demo 7), then run Polaris Security Scan and Rapid Static on it"; then
   git fetch -q origin main
-  git push -q origin "origin/main:refs/heads/$RELEASE" || die "$RELEASE has commits main lacks; not force-pushing. Delete it by hand if you want it recreated."
+  if git ls-remote --exit-code --heads origin "$RELEASE" >/dev/null 2>&1; then
+    info "$RELEASE exists; scanning it as it is (it carries release-only findings for Demo 7)."
+  else
+    git push -q origin "origin/main:refs/heads/$RELEASE"
+  fi
   gh workflow run polaris.yml --repo "$REPO" --ref "$RELEASE"
   gh workflow run polaris-showcase.yml --repo "$REPO" --ref "$RELEASE" -f scan=rapid-sast
   info "run: $(latest_run_url polaris.yml "$RELEASE")"

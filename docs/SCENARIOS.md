@@ -30,6 +30,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 | 16 | Polaris Issue MCP: Claude queries Polaris findings in plain language | AI | Polaris Issue MCP, Claude | Not built (Session 5); source: Polaris MCP video scripts |
 | 17 | Policy enforcement in CI/CD: PR fails the Polaris policy gate, fix, re-run passes | 1 | Polaris | Scripted: `make demo-17`, `make demo-17-fix`, `make reset-17`; needs the PR gate policy in Polaris |
 | 18 | Polaris SCA Fix PR (max count, short/long-term upgrade guidance) | 1 | Polaris | Scripted: `make demo-18`; first live run pending |
+| 19 | Findings across branches (main vs demo/release-2.0) | 1 | Polaris | Seeded: release-only commit d43b28d; scan with `gh workflow run polaris.yml --ref demo/release-2.0` |
 
 ## Scenario template
 
@@ -214,4 +215,25 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 - Expected result: up to MAX PRs from Polaris branches against `main`, each bumping one dependency to the recommended version.
 - Reset: close the Fix PRs and delete their branches by hand (they are not `demo/` branches, so `make reset` leaves them alone). Never merge them: the old pins are intentional.
 - Known issues: not run live yet; Fix PR support for PyPI in Polaris is unverified. Fix PRs from the Polaris UI (component page, bulk action, Component policy) need the GitHub SCM integration connected to this repo.
+
+## Stage 19: Findings across branches
+
+- Goal: show that the same Polaris project holds different findings per branch: a release branch adds flaws that `main` does not have.
+- Tool / instance: Polaris, project `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard`, branches `main` (default) and `demo/release-2.0`; scanned by `polaris.yml` (SAST full + SCA package).
+- Seed data: commit `d43b28d` on `demo/release-2.0` only. It adds `/api/mission-export` and `/api/mission-export/file` to `app.py`:
+  - command injection;
+  - path traversal;
+  - an MD5 export ID;
+  - `jwt.decode(..., verify=False)`;
+  - `PyJWT==1.7.1` in `requirements.txt`.
+
+  It is intentionally vulnerable and must never be merged into `main`.
+- Steps:
+  1. Before recording, open NASA-Dashboard on `main` and film its issues.
+  2. Stop recording and switch to `demo/release-2.0` off camera. The branch drop-down also lists a Code Sight branch named after Jessy's email address.
+  3. Resume recording and film the issues on `demo/release-2.0`.
+  4. Filter or sort so the release-only findings in `app.py` and PyJWT 1.7.1 are visible.
+- Expected result: `demo/release-2.0` shows every `main` issue plus the release-only SAST and SCA findings.
+- Reset: none needed between takes (read-only). To refresh both branches, use `make polaris-seed`; it keeps an existing `demo/release-2.0` as it is. To remove the difference, revert `d43b28d` on the branch and dispatch `polaris.yml` on it. Do not force-push.
+- Known issues: the exact Polaris counts are in the Session 6 handoff. Both branches were identical until 2026-12-11, because the seed fast-forwarded the release branch to `main`.
 

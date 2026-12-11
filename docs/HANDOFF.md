@@ -292,3 +292,13 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 **Blockers**: none new.
 
 **Decisions needed**: Whether to delete the older CI org's seeded projects (they are in an org Claude can't read).
+
+**Demo 7 (Stage 19) prepared**
+- `demo/release-2.0` now carries release-only commits:
+  - d43b28d: a new export endpoint in `app.py` with intentional flaws, plus `PyJWT==1.7.1`.
+  - An OpenAPI spec update so the unit tests pass.
+- Polaris (checked via API after the scan): `main` 133 issues, `demo/release-2.0` 160, with 27 release-only.
+  - 7 SAST in `app.py` lines 129–143: command injection CWE-78 ×3, path traversal CWE-22 ×2, weak crypto, unverified signature.
+  - 20 SCA in PyJWT 1.7.1, including CVE-2022-29217.
+- `polaris-seed.sh` now keeps an existing `demo/release-2.0` instead of trying to fast-forward it.
+- OneDrive renamed `src/vulnerable/javascript` into a `… 2` copy a third time. Restored each time. Strongly consider moving the clone out of OneDrive.
