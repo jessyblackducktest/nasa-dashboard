@@ -47,7 +47,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 ## Stage 1: Commit and scan
 
 - Goal: show that one commit starts SAST and SCA from the developer's normal workflow, with results in Polaris and Black Duck SCA a few minutes later.
-- Tool / instance: Polaris (`polaris.blackduck.com`, app/project `jessy-nasa-dashboard`) via `polaris.yml`; Black Duck SCA (sca377) via `blackduck-sca.yml`.
+- Tool / instance: Polaris (`polaris.blackduck.com`, app `Application-Jessy-NASA-Dashboard`, project `NASA-Dashboard`) via `polaris.yml`; Black Duck SCA (sca377) via `blackduck-sca.yml`.
 - Seed data: the app as it is on `main` (intentional flaws in `src/vulnerable/`, old pinned deps).
 - Steps: `make demo-1`. It creates `demo/stage-1-<time>` from `main`, commits one line to `scenarios/runs/stage-1.txt`, pushes, and starts both workflows on that branch with `workflow_dispatch`. It prints the run links.
 - Expected result: both runs green (policy findings don't block, by design). Polaris shows the branch `demo/stage-1-<time>` with SAST and SCA issues; sca377 shows project `nasa-dashboard-ci`, version `ci-branch` (shared by every non-main branch and PR).
@@ -186,7 +186,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 ## Stage 16: Polaris Issue MCP (Claude queries Polaris findings)
 
 - Goal: show a developer or AppSec analyst asking Claude about Polaris findings for `nasa-dashboard` in plain language (what is critical on `main`, where it is, how to fix it) without opening the Polaris UI. It is the Polaris counterpart of Stage 6, which does the same against Black Duck SCA.
-- Tool / instance: Polaris Issue MCP server in Claude Code or Claude Desktop, against the Polaris tenant in `docs/ENVIRONMENTS.md`; app/project `jessy-nasa-dashboard`, branch `main`.
+- Tool / instance: Polaris Issue MCP server in Claude Code or Claude Desktop, against the Polaris tenant in `docs/ENVIRONMENTS.md`; app `Application-Jessy-NASA-Dashboard`, project `NASA-Dashboard`, branch `main`.
 - Seed data: findings from the Stage 1 CI scan (the intentional flaws in `src/vulnerable/`, the hardcoded secret, and old pinned deps).
 - Steps: to be written in Session 5 from the Polaris MCP video scripts (four variants, from the claude.ai export; see PLAN 2c). Bring those scripts into the repo first, then turn their prompts into the numbered steps here.
 - Expected result: Claude lists and explains Polaris issues that match what the Polaris UI shows for the same branch.
@@ -198,7 +198,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 ## Stage 17: Policy enforcement in CI/CD
 
 - Goal: show Polaris policy deciding a build: a PR adds a vulnerable dependency, the policy gate fails, the developer upgrades, the gate passes.
-- Tool / instance: `polaris-policy-gate.yml` (the only Polaris job without `mark_build_status: success`) on `https://polaris.blackduck.com`, project `jessy-nasa-dashboard`. It runs only for `demo/stage-17-*` PRs or by hand.
+- Tool / instance: `polaris-policy-gate.yml` (the only Polaris job without `mark_build_status: success`) on `https://polaris.blackduck.com`, project `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard`. It runs only for `demo/stage-17-*` PRs or by hand.
 - Seed data: PyJWT 1.7.1 (CVE-2022-29217) added to `requirements.txt` on the demo branch; the fix is PyJWT 2.10.1. Polaris needs a Pull/Merge Request policy that breaks the build on new High+ issues (or a Component policy on PyJWT below 2.4.0), assigned to the project: `docs/POLARIS-USECASES.md`, "Policies to create".
 - Steps: `make demo-17` opens the PR. Show the failed "Polaris policy gate" check and the Polaris PR comment. `make demo-17-fix` pushes the upgrade to the same PR; show the re-run passing. Optional hard block: add "Polaris policy gate" as a required check on `main` while filming.
 - Expected result: first gate run fails on the policy; after the fix it passes. Other checks stay green throughout.
@@ -208,7 +208,7 @@ Phase names follow `CLAUDE.md`: 1 CI/CD spine, 2 dynamic layer, 3 full platform.
 ## Stage 18: Polaris SCA Fix PR
 
 - Goal: Polaris opens pull requests that upgrade vulnerable direct dependencies, honouring the max-PR count and upgrade guidance.
-- Tool / instance: `polaris-showcase.yml` job `fix-pr` (action inputs `polaris_fixpr_enabled`, `polaris_fixpr_maxCount`, `polaris_fixpr_useUpgradeGuidance`, `polaris_fixpr_filter_severities`), project `jessy-nasa-dashboard`, branch `main`.
+- Tool / instance: `polaris-showcase.yml` job `fix-pr` (action inputs `polaris_fixpr_enabled`, `polaris_fixpr_maxCount`, `polaris_fixpr_useUpgradeGuidance`, `polaris_fixpr_filter_severities`), project `Application-Jessy-NASA-Dashboard` / `NASA-Dashboard`, branch `main`.
 - Seed data: the pinned-old `requirements.txt` (requests 2.25.1, urllib3 1.26.5, PyYAML 5.3.1, ...).
 - Steps: `make demo-18` (defaults `MAX=2`, `GUIDANCE=SHORT_TERM,LONG_TERM`); `make demo-18 MAX=1 GUIDANCE=LONG_TERM` to show the settings. Open the created PRs in GitHub and the resolved issues in Polaris.
 - Expected result: up to MAX PRs from Polaris branches against `main`, each bumping one dependency to the recommended version.

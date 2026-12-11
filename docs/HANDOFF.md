@@ -218,3 +218,50 @@ Append one entry per session: Done / Next / Blockers / Decisions needed. Newest 
 
 ### Decisions needed
 - BINARY/CONTAINER entitlements; DAST target for POL-05; whether org-level policy changes are safe in this Polaris organisation; required check on `main` while filming Stage 17.
+
+## Session 5 follow-up: merged and seeded (2026-12-11)
+
+**Done**
+- Merged PR #40 into main (merge commit ca5c5b4).
+- Ran `make polaris-seed ARGS=--yes`. All three runs succeeded:
+  - Polaris Showcase, scan=all on main (run 48799962451): rapid-sast, companion-project, signature, build-required, binary and container all succeeded. Binary and container pass only because they are continue-on-error, since the tenant has no BINARY/CONTAINER entitlement. Fix PR was skipped by design.
+  - Polaris Security Scan on `demo/release-2.0` (run 48799991295).
+  - Polaris Showcase rapid-sast on `demo/release-2.0` (run 48799995467).
+- Created branch `demo/release-2.0` from main with a plain push (no force).
+- Corrected the seed script's closing message: jessy-nasa-dashboard has 5 projects, not 4.
+
+**Not verified**: Nothing has been checked in the Polaris UI or API. There is no local Polaris token, and the repo is public, so tenant inventory must not go to Actions logs or artifacts.
+
+**Next**: Start a full 20-use-case readiness review (Jessy's TPMM brief of 2026-12-11). It needs read access to the tenant, either through a local read token or a UI session Jessy signs into, plus Jessy's classification of the org on `polaris.blackduck.com`: dedicated demo, or shared.
+
+## Session 6: Polaris 20-use-case readiness discovery (2026-12-11)
+
+**Done**
+- Read-only discovery (GET only) of the Polaris organisation Jessy chose for filming, using her user API token (registered as `demo-env-polaris-api-token`; created under a non-conforming name, rename at next rotation). The token lives in `~/.config/demo-env/polaris.env`, outside the repo.
+- Wrote the full readiness report: matrix, inventory, blockers, recording checklist, summary. It is in `private/polaris-demo-readiness-2026-12-11.md`, which is **git-ignored on purpose**: it holds other teams' tenant data and the repo is public.
+- Registered the token name in `docs/NAMING.md`. Added `private/` to `.gitignore`.
+
+**Findings (public-safe)**
+- The filming organisation is a **shared** SE org on production SaaS. The GitHub CI secrets write to a **different** Polaris organisation, so the 2026-12-10/11 seeded projects and Stages 17 and 18 are not visible in the filming org.
+- Result: 0 Ready (the UI walk-through is not possible from Claude: the browser pane can't open external sites on this install), 17 Partially Ready (data verified via API), 3 Blocked (Assist, triage approval, posture improvement).
+- In the filming org, binary, container, DAST and external-analysis tests have all completed. The CI org has no binary or container entitlement.
+- Nothing was created or changed in Polaris.
+
+**Next**: Jessy walks the UI per the report's checklist. Decide approval items C-1 to C-6 (project-level policy assignments, daily schedule, report/SBOM generation, new scans, triage writes, reviewer user).
+
+**Decisions needed**: Should the GitHub CI target the filming org (a secret change)? Which of C-1 to C-6 to allow?
+
+**Session 6 update: approved Polaris writes (C-3, C-5) done; C-1 held**
+- **Triage (C-5) on Jessy's NASA-Dashboard project:**
+  - 1 issue set to-be-fixed.
+  - 8 axios issues bulk set to-be-fixed.
+  - 1 dismissal request left **pending approval**, so use case 16 can be shown.
+- **Side effect:** one triaged issue was linked to Jira with two-way sync. The shared Jira ticket SCRUM-141 moved from To Do to In Review. Check an issue's `bts-key` before triaging.
+- **Reports (C-3):** Executive Summary (PDF) and a CycloneDX 1.6 SBOM generated on the same project. Both verified as containing real data.
+- **Policy assignment (C-1):** not done. Every candidate policy can open Jira tickets or send email, so it waits on Jessy's choice.
+- Every write is logged with an undo step in `private/polaris-change-ledger.md`, which is git-ignored.
+- **Readiness:** 19 use cases Partially Ready, 1 Blocked (20, posture improvement). Still 0 Ready until the UI walk-through.
+- **C-1 done (later on 2026-12-11).** Jessy confirmed the Polaris filming org is effectively hers, but its Jira is shared.
+  - Created issue policy `DEMO-POLARIS-OVERRIDE`: break-the-build only, fix-by critical 3d and high 7d, no tickets or email.
+  - Assigned it to her NASA-Dashboard project for the override and reset demo.
+  - New fix-by dates appear to wait for the next test. Not verified.

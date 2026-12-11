@@ -8,7 +8,7 @@ Status: skeleton from Session 0 (2026-12-04). Sources: `docs/PLAN.md` sections 2
 
 | Tool | Instance | Use in this demo | Owner / shared? | Verified |
 |---|---|---|---|---|
-| Polaris (SAST, SCA, Assist) | `https://polaris.blackduck.com` (CI secret `POLARIS_SERVER_URL`) | CI scans from GitHub Actions; app/project `jessy-nasa-dashboard` | Jessy | Lesson from May 2026 (PLAN 2c) |
+| Polaris (SAST, SCA, Assist) | `https://polaris.blackduck.com` (CI secret `POLARIS_SERVER_URL`) | CI scans from GitHub Actions; app `Application-Jessy-NASA-Dashboard`, project `NASA-Dashboard`. Since 2026-12-11 the CI secrets point at Jessy's filming org (portfolio `cc40f654…`; effectively hers, Tim occasionally logs in). The earlier CI org (portfolio `78c38705…`) keeps the 2026-12-10/11 seed | Jessy | Lesson from May 2026 (PLAN 2c) |
 | Polaris (Assist demo) | `poc.polaris.blackduck.com` | Polaris Assist demos | Shared SE | Not yet |
 | Polaris (C.Dev) | C.Dev (URL in Keeper/Confluence) | Release-asset demos; Signal scan not visible there (PLAN 2b) | Shared | Not yet |
 | Black Duck SCA + MCP | `https://sca377.poc.blackduck.com` | Use Case 3 (SBOM blast radius); projects `nasa-dashboard` 1.2.3/2.0.0, `mission-telemetry-utils` 2.1.4 | POC instance | Local SCA MCP server is configured for it (2026-12-04); not health-checked |

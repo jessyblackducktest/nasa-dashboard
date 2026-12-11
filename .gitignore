@@ -7,3 +7,6 @@ __pycache__/
 .codesight/
 .vscode/favorites.db
 .venv/
+
+# Local-only notes with tenant data (repo is public)
+private/

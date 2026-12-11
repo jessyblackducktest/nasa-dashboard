@@ -24,6 +24,7 @@ demo-env-<tool>-<type>
 |---|---|---|---|---|---|---|---|
 | Polaris URL | n/a | `POLARIS_SERVER_URL` (exists, last updated 2026-05-20) | `polaris_server_url` | n/a | `BRIDGE_POLARIS_SERVERURL` (unverified) | ? | Action input and secret: v2.12.0, 2026-12-09 |
 | Polaris token | `demo-env-polaris-access-token` | `POLARIS_ACCESS_TOKEN` (exists, last updated 2026-07-16) | `polaris_access_token` | n/a | `BRIDGE_POLARIS_ACCESSTOKEN` (unverified) | `~/.blackduck/mcp` config | Action input and secret: v2.12.0, 2026-12-09 |
+| Polaris user API token (read-only use) | `demo-env-polaris-api-token` | n/a (local only) | n/a | n/a | n/a | Local file `~/.config/demo-env/polaris.env` (`POLARIS_ACCESS_TOKEN`, `POLARIS_SERVER_URL`), outside the repo | Created 2026-12-11 in the shared SE org (not the CI org) under a non-conforming name Claude suggested; rename to this at the next rotation. Used for GET-only API discovery |
 | Black Duck SCA URL | n/a | `BLACKDUCKSCA_URL` (exists, last updated 2026-07-24) | `blackducksca_url` | `blackduck.url` / `BLACKDUCK_URL` | ? | SCA MCP config | Action v2.12.0 and Detect docs, 2026-12-09 |
 | Black Duck SCA token | `demo-env-sca-api-token` | `BLACKDUCKSCA_TOKEN` (exists, last updated 2026-07-24) | `blackducksca_token` | `blackduck.api.token` / `BLACKDUCK_API_TOKEN` | ? | SCA MCP config | Action v2.12.0 and Detect docs, 2026-12-09 |
 | Coverity URL / user / passphrase | `demo-env-coverity-passphrase` | to add in Session 4 (`COVERITY_URL`, `COVERITY_USER`, `COVERITY_PASSPHRASE` proposed) | `coverity_url`, `coverity_user`, `coverity_passphrase` | n/a | ? | n/a | Action inputs: v2.12.0, 2026-12-09 |
@@ -52,11 +53,11 @@ Sources: "Projects can be associated with a single SCM Repository" (https://docs
 
 | Application | Project | Written by | Branches |
 |---|---|---|---|
-| `jessy-nasa-dashboard` | `jessy-nasa-dashboard` | `polaris.yml` (SAST full + SCA package), `polaris-showcase.yml` rapid-sast and fix-pr, `polaris-policy-gate.yml` | `main` (default), `demo/release-2.0`, PR branches by their own name |
-| `jessy-nasa-dashboard` | `nasa-dashboard-signature` | `polaris-showcase.yml` signature | `main` |
-| `jessy-nasa-dashboard` | `nasa-dashboard-binary` | `polaris-showcase.yml` binary (no entitlement yet) | `main` |
-| `jessy-nasa-dashboard` | `nasa-dashboard-container` | `polaris-showcase.yml` container (no entitlement yet) | `main` |
-| `jessy-nasa-dashboard` | `nasa-dashboard-polyglot` | `polaris-showcase.yml` build-required (fails on purpose) | `main` |
+| `Application-Jessy-NASA-Dashboard` | `NASA-Dashboard` (existing, SCM-onboarded; same code as this repo) | `polaris.yml` (SAST full + SCA package), `polaris-showcase.yml` rapid-sast and fix-pr, `polaris-policy-gate.yml` | `main` (default), `demo/release-2.0`, PR branches by their own name |
+| `Application-Jessy-NASA-Dashboard` | `nasa-dashboard-signature` | `polaris-showcase.yml` signature | `main` |
+| `Application-Jessy-NASA-Dashboard` | `nasa-dashboard-binary` | `polaris-showcase.yml` binary (entitled in the filming org) | `main` |
+| `Application-Jessy-NASA-Dashboard` | `nasa-dashboard-container` | `polaris-showcase.yml` container (entitled in the filming org) | `main` |
+| `Application-Jessy-NASA-Dashboard` | `nasa-dashboard-polyglot` | `polaris-showcase.yml` build-required (fails on purpose) | `main` |
 | `jessy-mission-telemetry` | `mission-telemetry-utils` | `polaris-showcase.yml` companion-project (`package/`) | `main` |
 
 PR scans before 2026-12-10 used `github.ref_name`, so Polaris holds branches named `<n>/merge` (for example `39/merge`). They are leftovers; delete them in Polaris if they clutter a demo.

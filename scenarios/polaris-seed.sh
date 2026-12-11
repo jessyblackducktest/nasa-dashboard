@@ -27,4 +27,4 @@ if confirm "point $RELEASE at origin/main (create or fast-forward; never force),
   gh workflow run polaris-showcase.yml --repo "$REPO" --ref "$RELEASE" -f scan=rapid-sast
   info "run: $(latest_run_url polaris.yml "$RELEASE")"
 fi
-say "Done. Check Polaris: applications jessy-nasa-dashboard (4 projects) and jessy-mission-telemetry (1); jessy-nasa-dashboard should list main (default) and $RELEASE."
+say "Done. Check Polaris: applications Application-Jessy-NASA-Dashboard (NASA-Dashboard plus 4 nasa-dashboard-* projects, alongside its existing ones) and jessy-mission-telemetry (1); NASA-Dashboard should list main (default) and $RELEASE."
