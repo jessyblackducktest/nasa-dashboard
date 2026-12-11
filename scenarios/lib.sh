@@ -67,9 +67,13 @@ timestamp() { date -u +%Y%m%d-%H%M%S; }
 
 # Print the newest run URL for a workflow on a branch (after a dispatch or push).
 latest_run_url() {
-  local workflow="$1" branch="$2" url=""
+  local workflow="$1" branch="$2" url="" since
+  # Only accept runs created from 30 s before this call, so an older run on the
+  # same branch is never reported as the one just started.
+  since="$(date -u -v-30S +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '-30 sec' +%Y-%m-%dT%H:%M:%SZ)"
   for _ in 1 2 3 4 5 6; do
-    url="$(gh run list --repo "$REPO" --workflow "$workflow" --branch "$branch" --limit 1 --json url -q '.[0].url' 2>/dev/null || true)"
+    url="$(gh run list --repo "$REPO" --workflow "$workflow" --branch "$branch" --limit 5 --json url,createdAt \
+      -q "[.[] | select(.createdAt >= \"$since\")][0].url // empty" 2>/dev/null || true)"
     [ -n "$url" ] && break
     sleep 5
   done
