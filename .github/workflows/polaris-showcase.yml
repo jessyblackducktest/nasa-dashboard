@@ -188,8 +188,8 @@ jobs:
             org/apache/commons/commons-text/1.9/commons-text-1.9.jar \
             com/fasterxml/jackson/core/jackson-databind/2.9.10/jackson-databind-2.9.10.jar; do
             f="$(basename "$p")"
-            curl -fsSL "$base/$p" -o "$f"
-            echo "$(curl -fsSL "$base/$p.sha1" | cut -c1-40)  $f" | sha1sum -c -
+            curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors "$base/$p" -o "$f"
+            echo "$(curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors "$base/$p.sha1" | cut -c1-40)  $f" | sha1sum -c -
           done
           zip -q "$RUNNER_TEMP/nasa-dashboard-binary.zip" ./*.jar
           ls -l "$RUNNER_TEMP/nasa-dashboard-binary.zip"
